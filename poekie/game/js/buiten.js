@@ -1,6 +1,6 @@
 // Buiten: de tuin en de straat. Sneeuw, pootafdrukken en alles wat alleen buiten bestaat. Staat in tekenlaag 1, binnen is laag 0.
 import * as THREE from 'three';
-import { scene, wereld, doek } from './wereld.js';
+import { scene, wereld, doek, gloed } from './wereld.js';
 import { veld, wissel, blokken } from './fysica.js';
 import { maakTuin, blok, lampen } from './tuin.js';
 
@@ -31,8 +31,15 @@ function maakSneeuw() {
   wereld.tik.push((dt, tijd) => { if (!veld.buiten) return; const o = tuin.userData.oog; if (!o) return; for (let i = 0; i < N; i++) { const j = i * 3; p[j] = om(p[j] + Math.sin(tijd * .7 + i) * .15 * dt, o.x); p[j + 1] -= v[i] * dt; p[j + 2] = om(p[j + 2] + .12 * dt, o.z); if (p[j + 1] < o.y - 2.5) p[j + 1] += 7; } g.attributes.position.needsUpdate = true; });
 }
 // ---------- lucht, maanlicht en het licht op de vacht
-const LUCHT = new THREE.Color(0x1b2745), mist = new THREE.Fog(0x2b3a5e, 14, 70);
-function maakLucht() {
+const LUCHT = new THREE.Color(0x223052), mist = new THREE.Fog(0x2b3a5e, 14, 70);
+function maakHemel() {
+  const t = doek(2048, 1024, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#0a1126'); q.addColorStop(.32, '#141f40'); q.addColorStop(.47, '#33446f'); q.addColorStop(.5, '#44547c'); q.addColorStop(1, '#2b3a5e'); g.fillStyle = q; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1500; i++) { const y = Math.pow(Math.random(), .7) * h * .46, a = R(.15, .95) * (1 - y / h * 1.7); g.fillStyle = `rgba(${225 + R(0, 30) | 0},${230 + R(0, 20) | 0},255,${a})`; const r = Math.random() < .06 ? 2.1 : R(.6, 1.25); g.beginPath(); g.arc(R(0, w), y, r, 0, 7); g.fill(); }
+    for (let i = 0; i < 26; i++) { const x = R(0, w), y = R(h * .3, h * .46), b = R(120, 360); for (let k = 0; k < 9; k++) { const X = x + R(-b, b) * .5, Y = y + R(-12, 12), r = R(26, 70), c = g.createRadialGradient(X, Y, 0, X, Y, r); c.addColorStop(0, 'rgba(112,130,178,.07)'); c.addColorStop(1, 'rgba(112,130,178,0)'); g.fillStyle = c; for (const o of [-w, 0, w]) { g.setTransform(1, 0, 0, 1, o, 0); g.fillRect(X - r, Y - r, r * 2, r * 2); } g.setTransform(1, 0, 0, 1, 0, 0); } } });
+  const o = new THREE.Mesh(new THREE.SphereGeometry(140, 40, 24), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, fog: false, depthWrite: false })); o.renderOrder = -2; o.position.set(10, 0, -2); tuin.add(o);
+  const m = doek(128, 128, g => { g.fillStyle = '#f3f1e4'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.fillStyle = 'rgba(150,155,175,.35)'; for (const [x, y, r] of [[44, 46, 15], [76, 38, 9], [82, 74, 19], [50, 86, 10], [34, 70, 7]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } }), s = new THREE.Sprite(new THREE.SpriteMaterial({ map: m, fog: false, depthWrite: false })); s.position.set(78, 68, 46); s.scale.setScalar(8.5); s.renderOrder = -1; tuin.add(s); const a = gloed(78, 68, 46, 34, 0x8fa6e0, tuin); a.material.fog = false; a.renderOrder = -1;
+}
+function maakLucht() { maakHemel();
   const h = new THREE.HemisphereLight(0x9db4e6, 0x6f7fa8, 1.5), m = new THREE.DirectionalLight(0xc4d4ff, 1.5); m.position.set(12 + 24, 34, -2 + 20); m.target.position.set(12, 0, -2); m.castShadow = true; m.shadow.mapSize.set(2048, 2048); const c = m.shadow.camera; c.left = c.bottom = -34; c.right = c.top = 34; c.near = 1; c.far = 100; c.layers.set(1); m.shadow.normalBias = .06; tuin.add(h, m, m.target);
   for (const l of lampen) if (l.echt) { const p = new THREE.PointLight(0xffb566, 14, 11, 1.6); p.position.set(...l.echt); tuin.add(p); }
   const binnen = wereld.licht; wereld.licht = (x, y, z, uit) => {

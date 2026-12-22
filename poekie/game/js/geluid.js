@@ -66,5 +66,10 @@ export const fxs = {
   bericht: () => { toon(880, 880, .1, .06); toon(1175, 1175, .16, .06, 'sine', .1); },
   water: () => ruis(.35, 1700, .5, .06),
   zoem: () => toon(95, 92, .3, .03, 'sawtooth'),
+  sneeuw: k => ruis(.07, 2300 + Math.random() * 900, .8, .05 * k),
+  tjilp: k => { for (let i = 0; i < 4; i++) toon(2600 + Math.random() * 1500, 3400 + Math.random() * 1200, .06, .035 * k, 'sine', i * .075 + Math.random() * .03); },
+  piep: () => { toon(3800, 4600, .07, .03); toon(4400, 3600, .08, .025, 'sine', .09); },
+  boing: v => { toon(90 + v * 9, 210 + v * 26, .22, .16); ruis(.08, 240, .8, .1, 'lowpass'); },
+  schaats: () => ruis(.22, 3800, 1.4, .03),
   val: () => { ruis(.7, 300, .5, .5, 'lowpass'); for (let i = 0; i < 9; i++) toon(1500 + Math.random() * 1800, 1200, .2, .04, 'sine', .1 + i * .07); },
 };

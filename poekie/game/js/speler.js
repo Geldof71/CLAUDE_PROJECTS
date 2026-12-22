@@ -21,7 +21,7 @@ function zoekRand(rx, rz) {
     for (let d = .28; d <= 2.05; d += .11) {
       const x = p.x + sx * d, z = p.z + sz * d; v3.set(x, 0, z); if (klem(v3, .1)) continue;
       for (const k of buurt) {
-        if (k.aan === false || k.s === 'muur') continue; const y = hoogte(k, x, z), dy = y - p.y; if (k === P.blok && k.top) continue; if (dy < -.75 || dy > 1.42 || Math.abs(dy) < .14 && d < .7 || y < (veld.buiten ? veld.hoog(x, z) : 0) + .1) continue;
+        if (k.aan === false || k.s === 'muur') continue; const y = hoogte(k, x, z), dy = y - p.y; if (k === P.blok && k.top && Math.abs(dy) < .3) continue; if (dy < -.75 || dy > 1.42 || Math.abs(dy) < .14 && d < .7 || y < (veld.buiten ? veld.hoog(x, z) : 0) + .1) continue;
         const bx = (k.b[0] - k.a[0]) / 2, bz = (k.b[2] - k.a[2]) / 2, mx = Math.min(.09, bx * .9), mz = Math.min(.09, bz * .9);
         if (x < k.a[0] - .12 || x > k.b[0] + .12 || z < k.a[2] - .12 || z > k.b[2] + .12) continue;
         const lx = kl(x, k.a[0] + mx, k.b[0] - mx), lz = kl(z, k.a[2] + mz, k.b[2] - mz); if (grond(lx, lz, .01, 9).y > y + .01 && grond(lx, lz, .01, y + .2).y > y + .01) continue;
@@ -81,7 +81,7 @@ export function stapSpeler(dt) {
     if (veld.buiten && P.klimPauze <= 0) for (const k of palen) { const dx = k.x - p.x, dz = k.z - p.z, d = Math.hypot(dx, dz); if (d > k.r + .34 || p.y > k.top - .5 || p.y < (k.y0 || 0) - .3 || iL < .3 || (rx * dx + rz * dz) / (d || 1) < .6) continue; P.staat = 'klim'; P.paal = k; P.hk = k.hoek ?? Math.atan2(-dx, -dz); p.y += .2; fxs.krab(); break; }
     // houding
     P.landT = Math.max(0, (P.landT || 0) - dt); if (!P.opGrond) { houding = 'lucht'; vlug = 14; } else if (P.landT > 0) { houding = 'duik'; vlug = 22; } else if (P.snel < .06 && iL < .08) { P.stil += dt; houding = P.stil > 26 ? 'lig' : P.stil > 15 ? 'was' : P.stil > 4.5 ? 'zit' : sl ? 'sluip' : 'staan'; vlug = 5; } else { P.stil = 0; if (sl) houding = 'sluip'; } if (!P.opGrond) P.stil = 0;
-    if (P.opGrond && P.snel > .2) { P.stapT += dt * P.snel; if (P.stapT > .3) { P.stapT = 0; if (!sl) fxs.pootje(kl(P.snel / 2, .3, 1.2)); } }
+    if (P.opGrond && P.snel > .2) { P.stapT += dt * P.snel; if (P.stapT > .3) { P.stapT = 0; if (!sl) (veld.buiten && !P.blok ? fxs.sneeuw : fxs.pootje)(kl(P.snel / 2, .3, 1.2)); } }
     if (P.gek > 0 && P.snel > 3 && Math.random() < dt * 30) stof(p);
   }
   if (P.houdingT > 0) { P.houdingT -= dt; houding = P.houdingV; vlug = 12; }

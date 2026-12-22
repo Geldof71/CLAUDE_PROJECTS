@@ -1,10 +1,11 @@
 // Hoofdbestand: laden, opdrachten, bewoners (Rooie, stofzuiger, mot), schermen en de spelklok.
 import * as THREE from 'three';
+import * as BS from './buitenspel.js';
 import { scene, wereld, laadWereld, maakSpiegeling, boomp, schudBoom, tele, gloed, doek } from './wereld.js';
-import { losBlok, grond, veld } from './fysica.js';
+import { losBlok, grond, veld, wissel } from './fysica.js';
 import { maakBuiten, zetBuiten, afdruk, overal, LUIK } from './buiten.js';
 import { laadKat, Kat, garderobe } from './kat.js';
-import { spullen, ballen, maakSpullen, maakScherven, stapSpullen, gebeurtenis, spat, los, zuigScherven, herstel } from './spullen.js';
+import { stapScherven, schervenMesh, spullen, ballen, maakSpullen, maakScherven, stapSpullen, gebeurtenis, spat, los, zuigScherven, herstel } from './spullen.js';
 import { inv, lees, nam, zetActief } from './invoer.js';
 import { P, cam, ev, stapSpeler, stapCamera, stapStof, doeActie, stopActie, pose } from './speler.js';
 import { geluid, haalGeluid, start as startGeluid, speel, fxs, zetMuziek, zetEffect, volgendNummer } from './geluid.js';
@@ -13,13 +14,13 @@ const $ = s => document.querySelector(s), V = (x, y, z) => new THREE.Vector3(x, 
 const mobiel = inv.touch, LAGEN = mobiel ? 8 : 16;
 
 // ---------- bewaren
-let S = { af: {}, n: {}, vis: [], draag: 'niets', vrij: ['niets'], streken: 0, muziek: true, effect: true, gespeeld: false };
+let S = { af: {}, n: {}, vis: [], vis2: [], draag: 'niets', vrij: ['niets'], streken: 0, muziek: true, effect: true, gespeeld: false };
 try { const o = JSON.parse(localStorage.getItem('poekie1')); if (o) S = { ...S, ...o }; } catch { /* dan zonder bewaren */ }
 const bewaar = () => { try { localStorage.setItem('poekie1', JSON.stringify(S)); } catch { /* niet erg */ } };
 
 // ---------- tekenen
 const renderer = new THREE.WebGLRenderer({ canvas: $('#beeld'), antialias: true, stencil: true, powerPreference: 'high-performance' });
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.9;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = mobiel ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.9;
 const camera = new THREE.PerspectiveCamera(56, 1, .03, 60);
 let schaal = Math.min(devicePixelRatio || 1, mobiel ? 1.6 : 2);
 function maat() { renderer.setPixelRatio(schaal); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -47,10 +48,11 @@ const opdrachten = [
   { id: 'piek', t: 'De piek', h: 'Klim helemaal naar de top van de boom. Wat kan er misgaan?', waar: () => V(boomp.x, 2.3, 0) },
   { id: 'dutje', t: 'Een welverdiend dutje', h: 'Rol je op in je mand of op de plaid.', waar: () => dichtst([V(6.3, .3, -6.2), V(8.15, .7, -3.45)]), kan: () => Object.keys(S.af).length >= 8 },
 ];
+opdrachten.splice(5, 0, BS.opdrachten[0]); opdrachten.splice(18, 0, ...BS.opdrachten.slice(1));
 const op = id => opdrachten.find(o => o.id === id); const heeft = (id, i) => Array.isArray(S.n[id]) && S.n[id].includes(i); const tel = id => Array.isArray(S.n[id]) ? S.n[id].length : Math.floor(S.n[id] || 0);
 const dichtst = l => { let b = null, d = 1e9; for (const p of l) { const q = p.distanceTo(P.pos); if (q < d) { d = q; b = p; } } return b; };
-let volg = null;
-function huidig() { if (volg && !S.af[volg]) { const v = op(volg); if (!v.kan || v.kan()) return v; } return opdrachten.find(o => !S.af[o.id] && (!o.kan || o.kan())); }
+let volg = null; const vislijst = () => veld.buiten ? S.vis2 : S.vis;
+function huidig() { if (volg && !S.af[volg]) { const v = op(volg); if (!v.kan || v.kan()) return v; } const l = opdrachten.filter(o => !S.af[o.id] && (!o.kan || o.kan())); return l.find(o => !!o.bui === veld.buiten) || l[0]; }
 function vooruit(id, n = 1, uniek) {
   P.gekVol = Math.min(1, P.gekVol + .06); const o = op(id); if (S.af[id] || (o.kan && !o.kan())) { S.streken += 1; return; }
   if (uniek !== undefined) { const a = S.n[id] ||= []; if (a.includes(uniek)) return; a.push(uniek); } else S.n[id] = (S.n[id] || 0) + n; if (!o.max || tel(id) >= o.max) klaar(o); else { if (n >= 1) fxs.punt(); kaart(); } bewaar();
@@ -61,22 +63,22 @@ function klaar(o) {
   meld(o.t, extra || 'Opdracht geslaagd', true); bewaar(); kaart(); const r = reactie[o.id]; if (r) setTimeout(() => app(r), 3200);
   if (opdrachten.every(q => S.af[q.id]) && !S.vrij.includes('kroon')) setTimeout(einde, 5200);
 }
-const reactie = { bedel: 'Vooruit, omdat je zo kijkt. Maar dit was echt de laatste keer vandaag.', tafel: 'Wat hoorde ik daar vallen? Poekie?', krab: 'Die bank was NIEUW.', doos: 'Dure mand gekocht. Meneer kiest de doos.', robot: 'De stofzuiger meldt extra gewicht. Hoe dan?', kastop: 'Ik zie op de camera twee groene ogen boven de koelkast.', piek: 'Poekie. Wat is er met de boom gebeurd.', rooie: 'Goed zo jongen. Rooie zit nu mokkend op de schutting.', tv: 'Waarom zitten er pootafdrukken op de tv?', mot: 'Mijn held. Eet hem alsjeblieft niet op.', ballen: 'We hadden dit jaar toch gezegd: ballen bovenin.' };
+const reactie = { ...BS.reactie, bedel: 'Vooruit, omdat je zo kijkt. Maar dit was echt de laatste keer vandaag.', tafel: 'Wat hoorde ik daar vallen? Poekie?', krab: 'Die bank was NIEUW.', doos: 'Dure mand gekocht. Meneer kiest de doos.', robot: 'De stofzuiger meldt extra gewicht. Hoe dan?', kastop: 'Ik zie op de camera twee groene ogen boven de koelkast.', piek: 'Poekie. Wat is er met de boom gebeurd.', rooie: 'Goed zo jongen. Rooie zit nu mokkend op de schutting.', tv: 'Waarom zitten er pootafdrukken op de tv?', mot: 'Mijn held. Eet hem alsjeblieft niet op.', ballen: 'We hadden dit jaar toch gezegd: ballen bovenin.' };
 
 // ---------- schermen
 let modus = 'laden'; zetActief(() => modus === 'spel');
 let meldT; function meld(a, b, groot) { const m = $('#meld'); m.innerHTML = ''; const h = document.createElement('b'), p = document.createElement('span'); h.textContent = a; p.textContent = b || ''; m.append(h, p); m.className = 'aan' + (groot ? ' groot' : ''); clearTimeout(meldT); meldT = setTimeout(() => { m.className = ''; }, groot ? 3600 : 2200); }
 let appT; function app(t) { $('#app p').textContent = t; $('#app').classList.add('aan'); fxs.bericht(); clearTimeout(appT); appT = setTimeout(() => $('#app').classList.remove('aan'), 6200); }
-function kaart() { const o = huidig(), k = $('#kaart'); $('#visn').textContent = `${S.vis.length}/${visplek.length}`; if (!o) { k.classList.add('weg'); return; } k.classList.remove('weg'); $('#kaart b').textContent = o.t; $('#kaart p').textContent = typeof o.h === 'function' ? o.h() : o.h; const m = $('#kaart meter'); m.hidden = !o.max; if (o.max) { m.max = o.max; m.value = tel(o.id); } $('#kaart span').textContent = o.max ? `${tel(o.id)} van ${o.max}` : ''; }
+function kaart() { const o = huidig(), k = $('#kaart'); $('#visn').textContent = `${vislijst().length}/12`; if (!o) { k.classList.add('weg'); return; } k.classList.remove('weg'); $('#kaart b').textContent = o.t; $('#kaart p').textContent = typeof o.h === 'function' ? o.h() : o.h; const m = $('#kaart meter'); m.hidden = !o.max; if (o.max) { m.max = o.max; m.value = tel(o.id); } $('#kaart span').textContent = o.max ? `${tel(o.id)} van ${o.max}` : ''; }
 function menu(aan) {
   if (aan === (modus === 'menu')) return; if (aan) { modus = 'menu'; document.exitPointerLock?.(); const l = $('#lijst'); l.innerHTML = '';
-    for (const o of opdrachten) { const b = document.createElement('button'), dicht = o.kan && !o.kan() && !S.af[o.id]; b.className = 'opd' + (S.af[o.id] ? ' af' : '') + (huidig() === o ? ' nu' : ''); b.disabled = dicht || !!S.af[o.id]; const t = document.createElement('b'), n = document.createElement('span'); t.textContent = dicht ? 'Nog even geduld' : o.t; n.textContent = S.af[o.id] ? 'Klaar' : dicht ? 'Komt later vrij' : o.max ? `${tel(o.id)} van ${o.max}` : 'Volg deze'; b.append(t, n); b.onclick = () => { volg = o.id; menu(false); kaart(); }; l.append(b); }
+    for (const bui of [veld.buiten, !veld.buiten]) { const k = document.createElement('h4'); k.textContent = bui ? 'Buiten' : 'Binnen'; l.append(k); for (const o of opdrachten.filter(q => !!q.bui === bui)) { const b = document.createElement('button'), dicht = o.kan && !o.kan() && !S.af[o.id]; b.className = 'opd' + (S.af[o.id] ? ' af' : '') + (huidig() === o ? ' nu' : ''); b.disabled = dicht || !!S.af[o.id]; const t = document.createElement('b'), n = document.createElement('span'); t.textContent = dicht ? 'Nog even geduld' : o.t; n.textContent = S.af[o.id] ? 'Klaar' : dicht ? 'Komt later vrij' : o.max ? `${tel(o.id)} van ${o.max}` : 'Volg deze'; b.append(t, n); b.onclick = () => { volg = o.id; menu(false); kaart(); }; l.append(b); } }
     const w = $('#kast'); w.innerHTML = ''; for (const [id, naam] of garderobe) { const v = S.vrij.includes(id), b = document.createElement('button'); b.className = 'item' + (S.draag === id ? ' nu' : ''); b.disabled = !v; b.setAttribute('aria-pressed', S.draag === id); b.textContent = v ? naam : id === 'kroon' ? 'Voor de baas in huis' : 'Verdien je met een opdracht'; b.onclick = () => { S.draag = id; P.kat.draag(id); bewaar(); fxs.bel(); w.querySelectorAll('.item').forEach(q => { q.classList.toggle('nu', q === b); q.setAttribute('aria-pressed', q === b); }); }; w.append(b); }
-    $('#stand').textContent = `${Object.keys(S.af).length} van ${opdrachten.length} opdrachten, ${S.vis.length} van ${visplek.length} gouden visjes, ${S.streken} streken`; $('#menu').showModal?.(); } else { modus = 'spel'; $('#menu').close?.(); }
+    $('#stand').textContent = `${Object.keys(S.af).length} van ${opdrachten.length} opdrachten, ${S.vis.length + S.vis2.length} van ${visplek.length + BS.tuinvis.length} gouden visjes, ${S.streken} streken`; $('#menu').showModal?.(); } else { modus = 'spel'; $('#menu').close?.(); }
 }
 $('#menu').addEventListener('close', () => { if (modus === 'menu') modus = 'spel'; }); $('#menuknop').onclick = () => menu(true); $('#verder').onclick = () => menu(false);
 const kn = (id, f, k) => { const b = $(id), u = () => { b.setAttribute('aria-pressed', S[k]); b.querySelector('span').textContent = S[k] ? 'aan' : 'uit'; }; b.onclick = () => { S[k] = !S[k]; f(S[k]); u(); bewaar(); }; u(); }; geluid.muziekAan = S.muziek; geluid.effectAan = S.effect; kn('#muz', zetMuziek, 'muziek'); kn('#eff', zetEffect, 'effect');
-$('#opnieuw').onclick = () => { const b = $('#opnieuw'); if (b.dataset.zeker) { S = { ...S, af: {}, n: {}, vis: [], draag: 'niets', vrij: ['niets'], streken: 0, gespeeld: false }; bewaar(); location.reload(); } else { b.dataset.zeker = 1; b.textContent = 'Zeker weten? Tik nog een keer'; } };
+$('#opnieuw').onclick = () => { const b = $('#opnieuw'); if (b.dataset.zeker) { S = { ...S, af: {}, n: {}, vis: [], vis2: [], buitenGezien: false, draag: 'niets', vrij: ['niets'], streken: 0, gespeeld: false }; bewaar(); location.reload(); } else { b.dataset.zeker = 1; b.textContent = 'Zeker weten? Tik nog een keer'; } };
 function einde() { S.vrij.push('kroon'); S.draag = 'kroon'; P.kat.draag('kroon'); bewaar(); fxs.feest(); meld('Baas in huis', 'Alle opdrachten klaar. De gouden kroon is van jou.', true); for (let i = 0; i < 6; i++) setTimeout(() => { spat(P.pos.clone().setY(P.pos.y + .5), ['#ffc23d', '#c22a30', '#3f9a4c', '#4b74b8'][i % 4], 20, .012, 1.3); }, i * 350); setTimeout(() => app('Goed dan. Jij bent de baas. Wij wonen hier alleen maar.'), 5000); }
 
 // hartjes en visjes
@@ -84,7 +86,7 @@ const hartTex = doek(64, 64, g => { g.fillStyle = '#ff7d8c'; g.beginPath(); g.mo
 const zweef = []; for (let i = 0; i < 16; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: hartTex, transparent: true, depthWrite: false, toneMapped: false })); s.visible = false; s.t = 0; scene.add(s); zweef.push(s); } let zi = 0;
 function hart(p, n = 1, tex = hartTex, y = .32) { for (let i = 0; i < n; i++) { const s = zweef[zi = (zi + 1) % 16]; s.material.map = tex; s.t = 1.6 + i * .06; s.position.set(p.x + R(-.12, .12), p.y + y + R(0, .12), p.z + R(-.12, .12)); s.visible = true; } }
 const visplek = [[3.55, 1.95, 0], [5.95, 1.88, 0], [.35, 2.32, 1.9], [4.92, 1.33, 1.93], [5.82, .54, -6.27], [5.95, .14, 0], [7.72, .14, -4.95], [8.2, 1.07, 2.12], [10.87, .87, .02], [9.93, .92, -4.15], [8.45, .14, 2.02], [.35, .14, -1.95]], vismesh = [];
-function maakVis() { const s = new THREE.Shape(); s.moveTo(.06, 0); s.quadraticCurveTo(.02, .042, -.03, .008); s.lineTo(-.06, .034); s.lineTo(-.052, 0); s.lineTo(-.06, -.034); s.lineTo(-.03, -.008); s.quadraticCurveTo(.02, -.042, .06, 0); const g = new THREE.ExtrudeGeometry(s, { depth: .008, bevelSize: .005, bevelThickness: .005, bevelSegments: 2 }); g.center(); const m = new THREE.MeshStandardMaterial({ color: 0xffc23d, metalness: .7, roughness: .25, emissive: 0xffa21a, emissiveIntensity: .5 }); visplek.forEach((p, i) => { const o = new THREE.Mesh(g, m); o.position.set(...p); o.y0 = p[1]; gloed(0, 0, 0, .3, 0xffb840, o).material.opacity = .5; o.visible = !S.vis.includes(i); scene.add(o); vismesh.push(o); }); }
+function maakVis() { const s = new THREE.Shape(); s.moveTo(.06, 0); s.quadraticCurveTo(.02, .042, -.03, .008); s.lineTo(-.06, .034); s.lineTo(-.052, 0); s.lineTo(-.06, -.034); s.lineTo(-.03, -.008); s.quadraticCurveTo(.02, -.042, .06, 0); const g = new THREE.ExtrudeGeometry(s, { depth: .008, bevelSize: .005, bevelThickness: .005, bevelSegments: 2 }); g.center(); const m = new THREE.MeshStandardMaterial({ color: 0xffc23d, metalness: .7, roughness: .25, emissive: 0xffa21a, emissiveIntensity: .5 }); [...visplek, ...BS.tuinvis].forEach((p, i) => { const o = new THREE.Mesh(g, m); o.position.set(...p); o.y0 = p[1]; gloed(0, 0, 0, .3, 0xffb840, o).material.opacity = .5; o.bui = i >= visplek.length; o.nr = o.bui ? i - visplek.length : i; if (o.bui) overal(o).traverse(q => q.layers.disable(0)); o.visible = !(o.bui ? S.vis2 : S.vis).includes(o.nr); scene.add(o); vismesh.push(o); }); }
 
 // ---------- extra dingen in de kamer
 const doosP = { x: 8.25, z: 1.45 }; const robot = { x: 7.15, z: 1.95, yaw: PI, aan: false, v: 0, t: 0, draai: 0 }; const auto = {}; const mot = { p: V(7.4, 1.5, -4.2), doel: V(7.4, 1.6, -4.4), t: 0, weg: 0 }; const rooie = { pos: V(1.75, 0, 3.2), yaw: PI, staat: 'weg', t: 20, angst: 0, snel: 0, pad: [] };
@@ -130,11 +132,12 @@ function doorLuik(uit) {
   const van = uit ? LUIK.binnen : LUIK.buiten, r = uit ? 1 : -1; doeActie({ houding: 'sluip', yaw: uit ? 0 : PI, plek: { x: LUIK.x, z: van + r * .2 }, duur: .75, vast: true, stap: (dt, t) => { zwartV = Math.min(1, Math.max(0, (t - .3) / .35)); }, klaar: () => zetWereld(uit) }); fxs.tik(.8);
 }
 function zetWereld(uit) {
-  zetBuiten(uit, camera); renderer.shadowMap.needsUpdate = uit; const z = uit ? LUIK.buiten + .1 : LUIK.binnen - .15; P.pos.set(LUIK.x, uit ? veld.hoog(LUIK.x, z) : 0, z); P.vel.set(0, 0, 0); P.yaw = cam.yaw = uit ? 0 : PI; P.opGrond = true; P.blok = null; P.doelRand = null; P.zoekT = 0; cam.pitch = .3; cam.kijk.copy(P.pos).y += .26; cam.afstNu = .5; fxs.tik(.5);
+  zetBuiten(uit, camera); renderer.shadowMap.needsUpdate = uit; const z = uit ? LUIK.buiten + .1 : LUIK.binnen - .15; P.pos.set(LUIK.x, uit ? veld.hoog(LUIK.x, z) : 0, z); P.vel.set(0, 0, 0); P.yaw = cam.yaw = uit ? 0 : PI; P.opGrond = true; P.blok = null; P.doelRand = null; P.zoekT = 0; cam.pitch = .3; cam.kijk.copy(P.pos).y += .26; cam.afstNu = .5; fxs.tik(.5); if (uit) vooruit('buiten'); volg = null; kaart();
   if (rooie.staat !== 'weg') { rooie.staat = 'weg'; rooie.t = 20; rooie.kat.zichtbaar(false); } if (uit && !S.buitenGezien) { S.buitenGezien = true; bewaar(); setTimeout(() => app('Poekie is naar buiten. Hij komt vanzelf terug als hij honger heeft.'), 2600); }
 }
 function ander() { P.kat.tikMet(); fxs.tik(1); volgendNummer(); S.muziek = true; meld('Poekie kiest de muziek', ''); }
 function slaap(x, y, z) { if (!spinL) spinL = speel('spin', .55, .92, true); let t = 0; doeActie({ houding: 'slaap', plek: { x, y, z }, duur: 9, min: 2, stap: dt => { t += dt; if (t > 1.1) { t = 0; hart(P.pos, 1, zTex, .22); } }, klaar: () => { P.gekVol = 1; const o = op('dutje'); if (!o.kan || o.kan()) vooruit('dutje'); pose('rek', 1.6); }, stop: stopSpin }); }
+function warm(x, y, z, klaarF) { if (!spinL) spinL = speel('spin', .55, .96, true); let t = 0; doeActie({ houding: 'slaap', plek: { x, y, z }, duur: 5, min: 1.5, stap: dt => { t += dt; if (t > 1) { t = 0; hart(P.pos, 1, Math.random() < .5 ? zTex : hartTex, .22); } }, klaar: () => { P.gekVol = Math.min(1, P.gekVol + .3); klaarF?.(); pose('rek', 1.4); }, stop: stopSpin }); }
 function eet() { let t = 9; doeActie({ houding: 'eet', yaw: PI, plek: { x: 1.5, z: -1.53 }, duur: 4.2, vast: true, stap: (dt, k) => { t += dt; if (t > 1.7) { t = 0; speel('eet', 1.2); } auto.brok.count = Math.max(0, Math.floor(50 * (1 - k / 4))); }, klaar: () => { auto.brok.count = 0; vooruit('bedel'); P.gekVol = Math.min(1, P.gekVol + .35); hart(P.pos, 5); speel('miauw', .7); pose('rek', 1.3); } }); }
 // bedelen: druk op het goede moment
 function bedel() { bedelT = { t: 0, goed: 0, plek: .5, br: .24, f: 0 }; $('#bedel').classList.add('aan'); doeActie({ houding: 'bedel', yaw: PI, plek: { x: 1.5, z: -1.5 }, vast: true, stap: dt => { bedelT.t += dt * (1.5 + bedelT.goed * .35); }, stop: () => { $('#bedel').classList.remove('aan'); bedelT = null; } }); $('#bedelt').textContent = `Druk op ${mobiel ? 'het pootje' : 'E of spatie'} als het hartje in het groene vak is`; bedelStand(); }
@@ -168,7 +171,7 @@ const v0 = V(0, 0, 0);
 // ---------- gebeurtenissen koppelen
 gebeurtenis.val = o => { if (o.boom) { if (boomp.staat === 'staat') vooruit('ballen'); } else vooruit('tafel'); };
 let balT = 0; gebeurtenis.bal = () => { if (tijd - balT > .5) { balT = tijd; vooruit('bal'); } };
-ev.tik = q => { if (veld.buiten) return; if (mot.weg <= 0 && mot.g.position.distanceTo(q) < .3) vangMot(); if (robot.g.position.distanceTo(q) < .3) { robot.aan = !robot.aan; robot.t = 1.2; robot.terug = true; robot.leeg = 0; fxs.punt(); } if (Math.hypot(q.x - boomp.x, q.z) < .75 && q.y < 2.1) { schudBoom(R(-1.2, 1.2), R(-1.2, 1.2)); const l = spullen.filter(o => o.boom && o.staat === 'staat'); if (boomp.staat === 'staat' && l.length && Math.random() < .55) { const o = l[Math.random() * l.length | 0]; los(o, V(R(-1.2, .1), R(.2, 1), R(-.9, .9))); gebeurtenis.val(o); } } };
+ev.stuit = BS.stuit; ev.tik = (q, r) => { if (veld.buiten) { BS.tik(q, r); return; } if (mot.weg <= 0 && mot.g.position.distanceTo(q) < .3) vangMot(); if (robot.g.position.distanceTo(q) < .3) { robot.aan = !robot.aan; robot.t = 1.2; robot.terug = true; robot.leeg = 0; fxs.punt(); } if (Math.hypot(q.x - boomp.x, q.z) < .75 && q.y < 2.1) { schudBoom(R(-1.2, 1.2), R(-1.2, 1.2)); const l = spullen.filter(o => o.boom && o.staat === 'staat'); if (boomp.staat === 'staat' && l.length && Math.random() < .55) { const o = l[Math.random() * l.length | 0]; los(o, V(R(-1.2, .1), R(.2, 1), R(-.9, .9))); gebeurtenis.val(o); } } };
 function vangMot() { mot.weg = 45; spat(mot.g.position, '#e9d9b4', 8, .006, .6); vooruit('mot'); }
 ev.tv = raak => { if (raak) { vooruit('tv'); fxs.punt(); } else fxs.tik(1); };
 ev.land = b => { if (b?.s === 'kast' && P.pos.y > 2.1) vooruit('kastop'); };
@@ -190,16 +193,16 @@ export function stap(dt, metInvoer = true) {
     if (nam('lijst') || nam('pauze') || nam('kast')) { menu(true); return; }
     if (bedelT) { if (nam('doe') || nam('spring') || nam('tik')) bedelDruk(); if (bedelT && Math.hypot(inv.x, inv.y) > .6 && P.klok > .8) stopActie(); } else if (nam('doe') && ding && P.staat === 'vrij') ding.doe();
     if (nam('miauw') && P.staat !== 'actie') miauw(); if (nam('gek')) { if (P.gekVol >= 1 && P.gek <= 0) { P.gek = 9; P.gekVol = 0; vooruit('gek'); P.gekVol = 0; meld('Gekke vijf minuten!', ''); speel('miauw', 1, 1.35); } else if (P.gek <= 0) meld('Nog niet gek genoeg', 'Haal meer kattenkwaad uit'); }
-    P.gekVol = Math.min(1, P.gekVol + dt * .004); stapSpeler(dt); stapStof(dt); if (P.staat !== 'actie') zwartV = Math.max(0, zwartV - dt * 3); zwart.style.opacity = zwartV; if (!veld.buiten) { stapRobot(dt); stapMot(dt, tijd); stapRooie(dt); stapSpullen(dt, P.pos); }
+    P.gekVol = Math.min(1, P.gekVol + dt * .004); stapSpeler(dt); stapStof(dt); if (P.staat !== 'actie') zwartV = Math.max(0, zwartV - dt * 3); zwart.style.opacity = zwartV; if (!veld.buiten) { stapRobot(dt); stapMot(dt, tijd); stapRooie(dt); stapSpullen(dt, P.pos); } else { BS.stapBuitenspel(dt, tijd); stapScherven(dt); }
     const inDoos = !veld.buiten && Math.abs(P.pos.x - doosP.x) < .15 && Math.abs(P.pos.z - doosP.z) < .12 && P.pos.y < .06 && P.snel < .1; if (inDoos) { P.stil = Math.max(P.stil, 5); doosT += dt; if (doosT > 1.2 && !S.af.doos) { vooruit('doos'); speel('miauw', .8, .9); } } else doosT = 0;
     if (!veld.buiten && mot.weg <= 0 && P.staat === 'vrij' && !P.opGrond && mot.g.position.distanceTo(v0.copy(P.pos).setY(P.pos.y + .2)) < .2) vangMot();
-    vismesh.forEach((o, i) => { if (!o.visible || veld.buiten) return; o.rotation.y += dt * 1.6; o.position.y = o.y0 + Math.sin(tijd * 2 + i) * .015; if (o.position.distanceTo(v0.copy(P.pos).setY(P.pos.y + .12)) < .24) { o.visible = false; S.vis.push(i); fxs.feest(); hart(P.pos, 4); S.streken += 10; const n = S.vis.length; if (n === visplek.length) meld('Alle gouden visjes gevonden', 'Je gekte laadt nu dubbel zo snel', true); else meld('Gouden visje', `${n} van ${visplek.length}`); bewaar(); kaart(); } }); if (S.vis.length === visplek.length) P.gekVol = Math.min(1, P.gekVol + dt * .02);
+    vismesh.forEach((o, i) => { if (!o.visible || o.bui !== veld.buiten) return; o.rotation.y += dt * 1.6; o.position.y = o.y0 + Math.sin(tijd * 2 + i) * .015; if (o.position.distanceTo(v0.copy(P.pos).setY(P.pos.y + .12)) < .24) { o.visible = false; const VL = vislijst(); VL.push(o.nr); fxs.feest(); hart(P.pos, 4); S.streken += 10; const n = VL.length; if (n === 12) meld(veld.buiten ? 'Alle visjes buiten gevonden' : 'Alle gouden visjes gevonden', 'Je gekte laadt nu dubbel zo snel', true); else meld('Gouden visje', `${n} van ${visplek.length}`); bewaar(); kaart(); } }); if (S.vis.length === visplek.length) P.gekVol = Math.min(1, P.gekVol + dt * .02);
     // Poekie kijkt naar wat interessant is
     const doel = veld.buiten ? null : rooie.staat !== 'weg' && rooie.pos.distanceTo(P.pos) < 3 ? rooie.pos : mot.weg <= 0 && mot.g.position.distanceTo(P.pos) < 1.3 ? mot.g.position : dichtst(ballen.filter(b => b.v.length() > .3 && b.p.distanceTo(P.pos) < 2).map(b => b.p)); if (doel && P.staat === 'vrij') { let a = Math.atan2(doel.x - P.pos.x, doel.z - P.pos.z) - P.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); P.kat.kijkDoel.x = Math.abs(a) < 1.9 ? Math.max(-1, Math.min(1, a)) : 0; P.kat.kijkDoel.y = Math.max(-.6, Math.min(.4, (P.pos.y + .25 - doel.y) * .5)); } else { P.kat.kijkDoel.x = P.stil > 1 ? Math.sin(tijd * .43) * .5 * Math.max(0, Math.sin(tijd * .19)) : 0; if (P.kat.kijkDoel.y > -.29) P.kat.kijkDoel.y = 0; }
     hud(dt); stapCamera(camera, dt); inv.druk.clear();
   } else if (modus === 'titel') { P.kat.zet('slaap', 20); P.kat.update(dt, { pos: P.pos, yaw: P.yaw, snel: 0, grondY: P.pos.y }); const a = 3.6 + Math.sin(tijd * .12) * .35, br = camera.aspect > 1; camera.position.set(P.pos.x + Math.sin(a) * -.95, P.pos.y + .42, P.pos.z - Math.cos(a) * .95); camera.lookAt(P.pos.x + (br ? -.0 : 0), P.pos.y + (br ? .1 : -.16), P.pos.z + (br ? .22 : 0)); camera.fov = br ? 42 : 58; camera.updateProjectionMatrix(); stapSpullen(dt, P.pos); }
   else { inv.druk.clear(); }
-  for (const f of wereld.tik) f(dt, tijd); for (const s of zweef) if (s.t > 0) { s.t -= dt; s.position.y += dt * .22; s.scale.setScalar(.07 * Math.min(1, s.t * 2)); s.material.opacity = Math.min(1, s.t); if (s.t <= 0) s.visible = false; }
+  if (veld.buiten) BS.sfeer(dt, tijd); for (const f of wereld.tik) f(dt, tijd); for (const s of zweef) if (s.t > 0) { s.t -= dt; s.position.y += dt * .22; s.scale.setScalar(.07 * Math.min(1, s.t * 2)); s.material.opacity = Math.min(1, s.t); if (s.t <= 0) s.visible = false; }
 }
 function lus(nu) {
   requestAnimationFrame(lus); const e = Math.min(.1, (nu - vorig) / 1000 || .016); vorig = nu; if (document.hidden) return; const n = Math.ceil(e / .034); for (let i = 0; i < n; i++) stap(e / n, i === 0); renderer.render(scene, camera);
@@ -215,8 +218,8 @@ $('#speel').onclick = begin;
 let gedaan = 0; const totaal = 14, stapL = () => { gedaan++; $('#laad i').style.width = Math.min(100, gedaan / totaal * 100) + '%'; };
 (async () => {
   try {
-    await Promise.all([laadWereld(stapL), laadKat(stapL), haalGeluid(stapL)]); maakSpullen(); maakScherven(); maakExtra(); maakVis(); P.pos.set(8.15, .485, -3.45); P.yaw = 1.9; P.kat = new Kat(scene, { lagen: LAGEN }); P.kat.draag(S.draag); P.kat.p = { ...P.kat.p }; P.kat.opPoot = (q, x, z) => afdruk(P.kat, x, z); await maakBuiten(); rooie.kat = new Kat(scene, { lagen: Math.round(LAGEN * .7), kleur: 0xd9782f, mix: .92, schaal: 1.04, stil: true }); rooie.kat.zichtbaar(false);
+    await Promise.all([laadWereld(stapL), laadKat(stapL), haalGeluid(stapL)]); maakSpullen(); maakScherven(); maakExtra(); P.pos.set(8.15, .485, -3.45); P.yaw = 1.9; P.kat = new Kat(scene, { lagen: LAGEN }); P.kat.draag(S.draag); P.kat.p = { ...P.kat.p }; P.kat.opPoot = (q, x, z) => afdruk(P.kat, x, z); await maakBuiten(); wissel(true); scene.add(BS.maakBuitenspel({ S: () => S, heeft, dichtst, vooruit, hart, meld, kaart, warm, lagen: Math.round(LAGEN * .7), stil: (id, n) => { S.n[id] = (S.n[id] || 0) + n; if (S.n[id] >= op(id).max) klaar(op(id)); else kaart(); } })); wissel(false); dingen.push(...BS.dingen()); maakVis(); overal(schervenMesh()); rooie.kat = new Kat(scene, { lagen: Math.round(LAGEN * .7), kleur: 0xd9782f, mix: .92, schaal: 1.04, stil: true }); rooie.kat.zichtbaar(false);
     maakSpiegeling(renderer); for (const s of [P.kat.groep, P.kat.mesh, P.kat.vlekG, P.kat.sil, ...zweef]) if (s) overal(s); stapL(); modus = 'titel'; for (let i = 0; i < 40; i++) stap(.03); renderer.compile(scene, camera); $('#speel').disabled = false; $('#speel').textContent = S.gespeeld ? 'Verder spelen' : 'Spelen'; $('#laad').classList.add('weg'); document.body.classList.add('klaar'); requestAnimationFrame(lus);
   } catch (e) { console.error(e); $('#speel').textContent = 'Laden mislukt, ververs de pagina'; }
 })();
-window.poekie = { P, S: () => S, cam, inv, stap, begin, boomp, robot, rooie, mot, spullen, camera, renderer, scene, veld, zetWereld, vooruit, ding: () => ding, modus: () => modus, doeActie, stopActie };
+window.poekie = { P, BS, grond, S: () => S, cam, inv, stap, begin, boomp, robot, rooie, mot, spullen, camera, renderer, scene, veld, zetWereld, vooruit, ding: () => ding, modus: () => modus, doeActie, stopActie };

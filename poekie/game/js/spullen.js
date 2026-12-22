@@ -115,6 +115,10 @@ export function stapSpullen(dt, poekie) {
     if (klap > .5) { if (o.d.breek && klap > 2.0) { o.staat = 'stuk'; o.mesh.visible = false; o.klok = 0; o.gevallen = true; spat(o.p, o.d.breek, o.d.groot ? 34 : 18, o.d.groot ? .024 : .014); speel('breek', o.d.groot ? 1 : .7, o.d.groot ? .8 : 1.1); continue; } (o.d.bal ? fxs.stuiter : fxs.tik)(Math.min(1, klap / 3)); }
     if (vv < .05 && opG) o.slaap += dt; else o.slaap = 0;
   }
+  stapScherven(dt);
+}
+export const schervenMesh = () => sm;
+export function stapScherven(dt) {
   let i = 0; for (const s of scherf) { if (s.t > 0) { s.t -= dt; if (s.p.y > (s.g < 0 ? -1 : s.g) || s.v.y > 0) { s.v.y -= 9.8 * dt; s.p.addScaledVector(s.v, dt); s.e[0] += dt * 9; s.e[2] += dt * 7; const g = grond(s.p.x, s.p.z, 0, s.p.y + .05).y + .004; if (s.p.y < g) { s.p.y = g; s.g = g; s.v.y *= -.3; s.v.x *= .5; s.v.z *= .5; if (s.v.y < .3) { s.v.set(0, 0, 0); s.e[0] = s.e[2] = .1; } } } } se.set(...s.e); mt.compose(s.p, sq.setFromEuler(se), sc.setScalar(Math.max(0.0001, s.s * Math.min(1, s.t)))); sm.setMatrixAt(i++, mt); } sm.instanceMatrix.needsUpdate = true;
 }
 export function zuigScherven(p, r) { let n = 0; for (const s of scherf) if (s.t > .3 && s.p.y < .1 && Math.hypot(s.p.x - p.x, s.p.z - p.z) < r) { s.t = .15; n++; } return n; }

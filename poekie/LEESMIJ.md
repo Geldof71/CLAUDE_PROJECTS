@@ -26,3 +26,14 @@ De gang volgt metingen aan echte katten.
 
 * Paslengte, tempo en hoe lang een poot blijft staan: Gálvez López en anderen, Zoology 114 (2011), 224 tot 232.
 * Volgorde van de poten en het deinen van het lijf: Bishop en anderen, PLoS ONE (2008), PMC2583958.
+
+## Buiten
+
+Via het kattenluik komt Poekie in de tuin en op straat. Binnen en buiten zijn twee werelden met elk hun eigen botsblokken (`wissel` in `js/fysica.js`) en tekenlaag (laag 0 en 1).
+
+* `js/tuin.js` bouwt de plek: hoogtes, wegen, sloten, bomen en daken uit `assets/buurt.json`. De eigen tuin is met de hand nagebouwd.
+* `js/buiten.js` regelt lucht, licht, sneeuw en pootafdrukken.
+* `js/buitenspel.js` bevat de dieren, de buitenopdrachten en de twaalf visjes buiten.
+* `bouw/buiten.py` maakt `buurt.json` uit ruwe open data. De ligging en de ruwe data staan bewust niet in deze map.
+
+Bronnen: 3DBAG door tudelft3d en 3DGI (CC BY 4.0), BAG en BGT van het Kadaster, AHN. De luchtfoto van Beeldmateriaal Nederland is alleen gebruikt om naar te kijken. Kleuren van gevels, de plek van ramen aan de buitenkant en de aankleding zijn een schatting.
