@@ -88,7 +88,7 @@ export class Kat {
     this.been = {}; for (const z of ['L', 'R']) { this.been['v' + z] = [af('schouder' + z, 'elleboog' + z), af('elleboog' + z, 'pols' + z), af('pols' + z, 'teenv' + z)]; this.been['a' + z] = [af('heup' + z, 'knie' + z), af('knie' + z, 'hak' + z), af('hak' + z, 'teena' + z)]; }
     this.staart = [1, 2, 3, 4, 5, 6].map(i => i < 6 ? af('staart' + i, 'staart' + (i + 1)) : { ...af('staart5', 'staart6') });
     this.romp = af('bekken', 'borst'); this.hoog = { h: this.rust.bekken.y, s: this.rust.borst.y };
-    this.p = { ...H.staan }; this.doel = 'staan'; this.vlug = 8; this.fase = 0; this.gang = 0; this.tijd = Math.random() * 9; this.draai = 0; this.kijk = { x: 0, y: 0 }; this.kijkDoel = { x: 0, y: 0 }; this.tik = 0; this.tikPoot = 1; this.oor = 0; this.staartZ = 0; this.licht = new THREE.Color(1, 1, 1); this.lichtD = new THREE.Color(); this.schrik = 0; this.kopStoot = 0; this.gebogen = 0; this.accessoires = {};
+    this.p = { ...H.staan }; this.doel = 'staan'; this.vlug = 8; this.fase = 0; this.gang = 0; this.tijd = Math.random() * 9; this.draai = 0; this.kijk = { x: 0, y: 0 }; this.kijkDoel = { x: 0, y: 0 }; this.tik = 0; this.tikPoot = 1; this.oor = 0; this.staartZ = 0; this.licht = new THREE.Color(1, 1, 1); this.lichtD = new THREE.Color(); this.schrik = 0; this.kopStoot = 0; this.gebogen = 0; this.neer = {}; this.accessoires = {};
   }
   zet(h, vlug = 8) { this.doel = h; this.vlug = vlug; }
   // been met drie botten: eerst de middenvoet, dan de cosinusregel
@@ -142,6 +142,7 @@ export class Kat {
         const w = (u - staand) / over, m = -over / staand, w2 = w * w, w3 = w2 * w; dz = -.5 * (2 * w3 - 3 * w2 + 1) + m * (w3 - 2 * w2 + w) + .5 * (3 * w2 - 2 * w3) + m * (w3 - w2);
         const top = Math.sin(Math.pow(w, .75) * PI); dy = top * (v ? L(L(.034, .045, draf), .07, ren) : L(L(.02, .035, draf), .06, ren)); dh = L(v ? .5 : .55, v ? -.12 : -.08, zacht(w)) + top * (v ? 1.15 : .45);
       }
+      const staatNu = u < staand && g > .3 && luchtF < .3; if (staatNu && !this.neer[q] && this.opPoot) this.opPoot(q, (z === 'L' ? 1 : -1) * .02, P.z + rz + dz * weg); this.neer[q] = staatNu;
       const gg = g * (1 - luchtF); tz += (dz * weg + (v ? .012 : -.012)) * gg; ty += dy * gg; hoek += dh * gg;
       // het schouderblad draait mee: schouder naar voren bij het neerzetten, omhoog boven de poot
       if (v) { const oz = dz * .062 * gg, oy = (op1 * .02 - .012 - Math.abs(dz) * .012) * gg; P.z += oz; P.y += oy; const c = Math.cos(pBo), n = Math.sin(pBo), bs = B['schouder' + z].position; bs.set(Rr['schouder' + z].x - Rr.borst.x, Rr['schouder' + z].y - Rr.borst.y + oy * c + oz * n, Rr['schouder' + z].z - Rr.borst.z - oy * n + oz * c); }
@@ -185,7 +186,7 @@ export class Kat {
   }
   tikMet() { this.tik = 1; this.tikPoot *= -1; }
   punt(naam, uit) { return this.bot[naam].getWorldPosition(uit); }
-  zichtbaar(v) { this.groep.visible = this.mesh.visible = this.vlekG.visible = v; if (this.sil) this.sil.visible = v; }
+  zichtbaar(v) { this.groep.visible = this.mesh.visible = this.vlekG.visible = v; this.zicht = v; if (this.sil) this.sil.visible = v; }
   draag(naam) { // accessoires zitten vast aan kop of nek
     for (const a of Object.values(this.accessoires)) a.visible = false; if (!naam || naam === 'niets') return;
     if (!this.accessoires[naam]) { const a = maakAccessoire(naam, gegevens); (a.userData.nek ? this.bot.nek : this.bot.kop).add(a); this.accessoires[naam] = a; } this.accessoires[naam].visible = true;

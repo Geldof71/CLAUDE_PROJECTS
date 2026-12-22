@@ -4,6 +4,18 @@ import * as THREE from 'three';
 export const blokken = [];           // { a:[x,y,z], b:[x,y,z], s:soort, los:bool }
 export const KAMER = { x0: 0, x1: 11, z0: -6.7, z1: 2.2, plafond: 2.56 };
 
+// Twee werelden: binnen (vlakke vloer, plafond) en buiten (hoogteverschil, open lucht). Alleen de blokken van de huidige wereld tellen mee.
+export const veld = { buiten: false, hoog: () => 0, grens: [-30, -30, 40, 30] };
+const sets = { false: [], true: [] };
+export function wissel(buiten) {
+  if (buiten === veld.buiten) return; sets[veld.buiten] = blokken.slice(); blokken.length = 0; for (const k of sets[buiten]) blokken.push(k); veld.buiten = buiten;
+}
+export const vloer = (x, z) => veld.buiten ? veld.hoog(x, z) : 0;
+export function klem(p, r = .12) {
+  const g = veld.buiten ? veld.grens : [0, -6.7, 10.97, 2.2]; const x = p.x, z = p.z; p.x = Math.max(g[0] + r, Math.min(g[2] - r, p.x)); p.z = Math.max(g[1] + r, Math.min(g[3] - r, p.z)); return x !== p.x || z !== p.z;
+}
+export const nabij = (x, z, r) => blokken.filter(k => k.aan !== false && x > k.a[0] - r && x < k.b[0] + r && z > k.a[2] - r && z < k.b[2] + r);
+
 export function laadBlokken(lijst) {
   for (const k of lijst) blokken.push({ a: [k[0], k[1], k[2]], b: [k[3], k[4], k[5]], s: k[6], los: false });
 }
@@ -16,7 +28,7 @@ export function losBlok(s, hx, hy, hz) {
 
 // Hoogste vlak onder een ronde voetafdruk, niet hoger dan maxY.
 export function grond(x, z, r, maxY) {
-  let y = 0, blok = null;
+  let y = vloer(x, z), blok = null;
   for (const k of blokken) {
     if (k.aan === false) continue;
     if (k.b[1] <= maxY && k.b[1] > y && x > k.a[0] - r && x < k.b[0] + r && z > k.a[2] - r && z < k.b[2] + r) { y = k.b[1]; blok = k; }
@@ -24,7 +36,7 @@ export function grond(x, z, r, maxY) {
   return { y, blok };
 }
 export function plafondBoven(x, z, r, y) {
-  let h = KAMER.plafond;
+  let h = veld.buiten ? 99 : KAMER.plafond;
   for (const k of blokken) {
     if (k.aan === false) continue;
     if (k.a[1] >= y && k.a[1] < h && x > k.a[0] - r && x < k.b[0] + r && z > k.a[2] - r && z < k.b[2] + r) h = k.a[1];
@@ -53,14 +65,15 @@ export function vrij(x, y, z, r) {
     if (k.aan === false) continue;
     if (x > k.a[0] - r && x < k.b[0] + r && y > k.a[1] - r && y < k.b[1] + r * .2 && z > k.a[2] - r && z < k.b[2] + r) return false;
   }
+  if (veld.buiten) return x > veld.grens[0] && x < veld.grens[2] && z > veld.grens[1] && z < veld.grens[3];
   return x > .1 && z > KAMER.z0 + .1 && x < 10.95;
 }
-const groot = new Set(['muur', 'kast', 'aanrecht', 'tvkast', 'tafel']);
+const groot = new Set(['muur', 'kast', 'aanrecht', 'tvkast', 'tafel', 'huis', 'schuur', 'auto', 'heg']);
 // Straal voor de camera: alleen grote dingen tellen mee.
 export function straal(o, d, max) {
   let t = max;
-  if (d.y > 0) t = Math.min(t, (2.52 - o.y) / d.y);
-  if (d.y < 0) t = Math.min(t, (.08 - o.y) / d.y);
+  if (veld.buiten) { for (let q = .15; q < t; q += .15) if (o.y + d.y * q < veld.hoog(o.x + d.x * q, o.z + d.z * q) + .07) { t = q; break; } } else if (d.y > 0) t = Math.min(t, (2.52 - o.y) / d.y);
+  if (!veld.buiten && d.y < 0) t = Math.min(t, (.08 - o.y) / d.y);
   for (const k of blokken) {
     if (!groot.has(k.s)) continue;
     let t0 = 0, t1 = t;
@@ -81,7 +94,7 @@ export function bolStap(p, v, r, dt, veer, wrijving) {
   const st = Math.max(1, Math.ceil(v.length() * dt / (r * .8))); dt /= st;
   for (let s = 0; s < st; s++) {
     v.y -= 9.8 * dt; p.addScaledVector(v, dt);
-    if (p.y < r) { klap = Math.max(klap, -v.y); p.y = r; if (v.y < 0) v.y *= -veer; if (Math.abs(v.y) < .35) v.y = 0; op = true; }
+    const vl = vloer(p.x, p.z); if (p.y < vl + r) { klap = Math.max(klap, -v.y); p.y = vl + r; if (v.y < 0) v.y *= -veer; if (Math.abs(v.y) < .35) v.y = 0; op = true; }
     for (const k of blokken) {
       if (k.aan === false) continue;
       if (p.x < k.a[0] - r || p.x > k.b[0] + r || p.y < k.a[1] - r || p.y > k.b[1] + r || p.z < k.a[2] - r || p.z > k.b[2] + r) continue;
@@ -96,7 +109,7 @@ export function bolStap(p, v, r, dt, veer, wrijving) {
       if (vn < 0) { klap = Math.max(klap, -vn); v.addScaledVector(n, -vn * (1 + veer)); }
       if (n.y > .7) { op = true; if (Math.abs(v.y) < .35) v.y = 0; }
     }
-    p.x = Math.max(r, Math.min(10.95 - r, p.x)); p.z = Math.max(KAMER.z0 + r, Math.min(KAMER.z1 - r, p.z));
+    klem(p, r);
   }
   if (op) { const f = Math.exp(-wrijving * dt * st); v.x *= f; v.z *= f; }
   return { klap, op };

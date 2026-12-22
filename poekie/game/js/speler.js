@@ -1,7 +1,7 @@
 // Besturing van Poekie: lopen, springen naar randen, klimmen, tikken en alle houdingen.
 import * as THREE from 'three';
 import { inv, nam } from './invoer.js';
-import { blokken, grond, duw, vrij, plafondBoven, straal } from './fysica.js';
+import { blokken, grond, duw, vrij, plafondBoven, straal, veld, klem, nabij } from './fysica.js';
 import { duwSpullen, tikRond, spat } from './spullen.js';
 import { boomp, schudBoom, tvTik, scene, gloed } from './wereld.js';
 import { fxs, speel } from './geluid.js';
@@ -11,16 +11,16 @@ export const P = { pos: new THREE.Vector3(6.3, .12, -6.2), vel: new THREE.Vector
 export const cam = { yaw: .4, pitch: .32, afst: 1.55, afstNu: 1.5, kijk: new THREE.Vector3(6.3, .4, -6.2), schok: 0 };
 export const ev = { sprong: () => {}, land: () => {}, tik: () => {}, tv: () => {}, piek: () => {}, klim: () => {} };
 const v3 = new THREE.Vector3(), v4 = new THREE.Vector3(), RR = .1, HH = .27;
-const merk = new THREE.Mesh(new THREE.RingGeometry(.07, .092, 32), new THREE.MeshBasicMaterial({ color: 0xd9f28a, transparent: true, opacity: .0, depthWrite: false, side: THREE.DoubleSide })); merk.rotation.x = -PI / 2; merk.renderOrder = 6; scene.add(merk);
+const merk = new THREE.Mesh(new THREE.RingGeometry(.07, .092, 32), new THREE.MeshBasicMaterial({ color: 0xd9f28a, transparent: true, opacity: .0, depthWrite: false, side: THREE.DoubleSide })); merk.rotation.x = -PI / 2; merk.renderOrder = 6; merk.layers.enable(1); scene.add(merk);
 
 // Zoek een plek om op te springen in de kijkrichting.
 function zoekRand(rx, rz) {
-  let best = null, bs = -1e9; const p = P.pos;
+  let best = null, bs = -1e9; const p = P.pos, buurt = nabij(p.x, p.z, 2.3);
   for (let h = -3; h <= 3; h++) { const a = Math.atan2(rx, rz) + h * .17, sx = Math.sin(a), sz = Math.cos(a);
     for (let d = .28; d <= 2.05; d += .11) {
-      const x = p.x + sx * d, z = p.z + sz * d; if (x < .15 || x > 10.9 || z < -6.55 || z > 2.1) continue;
-      for (const k of blokken) {
-        if (k.aan === false || k.s === 'muur') continue; const y = k.b[1], dy = y - p.y; if (dy < -.75 || dy > 1.42 || Math.abs(dy) < .14 && d < .7 || y < .1) continue;
+      const x = p.x + sx * d, z = p.z + sz * d; v3.set(x, 0, z); if (klem(v3, .1)) continue;
+      for (const k of buurt) {
+        if (k.aan === false || k.s === 'muur') continue; const y = k.b[1], dy = y - p.y; if (dy < -.75 || dy > 1.42 || Math.abs(dy) < .14 && d < .7 || y < (veld.buiten ? veld.hoog(x, z) : 0) + .1) continue;
         const bx = (k.b[0] - k.a[0]) / 2, bz = (k.b[2] - k.a[2]) / 2, mx = Math.min(.09, bx * .9), mz = Math.min(.09, bz * .9);
         if (x < k.a[0] - .12 || x > k.b[0] + .12 || z < k.a[2] - .12 || z > k.b[2] + .12) continue;
         const lx = kl(x, k.a[0] + mx, k.b[0] - mx), lz = kl(z, k.a[2] + mz, k.b[2] - mz); if (grond(lx, lz, .01, 9).y > y + .01 && grond(lx, lz, .01, y + .2).y > y + .01) continue;
@@ -31,7 +31,7 @@ function zoekRand(rx, rz) {
 }
 function boog(p, x, y, z) { // kogelbaan die nergens doorheen gaat
   for (const extra of [.12, .28, .5]) { const top = Math.max(p.y, y) + extra, g = 9.8, vy = Math.sqrt(2 * g * (top - p.y)), t = vy / g + Math.sqrt(2 * (top - y) / g), vx = (x - p.x) / t, vz = (z - p.z) / t; let ok = true;
-    if (top + HH * .75 > 2.62) continue; for (let i = 1; i < 11 && ok; i++) { const q = t * i / 11, yy = p.y + vy * q - g * q * q / 2, xx = p.x + vx * q, zz = p.z + vz * q; for (const k of blokken) { if (k.aan === false || k.s === 'mand') continue; if (xx > k.a[0] - .035 && xx < k.b[0] + .035 && zz > k.a[2] - .035 && zz < k.b[2] + .035 && yy + .2 > k.a[1] && yy + .015 < k.b[1]) { ok = false; break; } } }
+    if (!veld.buiten && top + HH * .75 > 2.62) continue; for (let i = 1; i < 11 && ok; i++) { const q = t * i / 11, yy = p.y + vy * q - g * q * q / 2, xx = p.x + vx * q, zz = p.z + vz * q; for (const k of blokken) { if (k.aan === false || k.s === 'mand') continue; if (xx > k.a[0] - .035 && xx < k.b[0] + .035 && zz > k.a[2] - .035 && zz < k.b[2] + .035 && yy + .2 > k.a[1] && yy + .015 < k.b[1]) { ok = false; break; } } }
     if (ok) return { vy, vx, vz, t }; } return null;
 }
 
@@ -69,13 +69,13 @@ export function stapSpeler(dt) {
     const y0 = p.y; if (!P.opGrond) { v.y -= 9.8 * dt; P.luchtT += dt; } const n = Math.max(1, Math.ceil(P.snel * dt / .06)); let raak = null;
     for (let i = 0; i < n; i++) { p.x += v.x * dt / n; p.z += v.z * dt / n; const stapH = P.opGrond ? .13 : .05; if (P.geleid > 0 && v.y > 0) { continue; }
       raak = duw(p, RR * .82, p.y + stapH, p.y + HH) || raak; const kx = Math.sin(P.yaw), kz = Math.cos(P.yaw); v3.set(p.x + kx * .15, 0, p.z + kz * .15); v4.copy(v3); if (duw(v3, .055, p.y + Math.max(stapH, .15), p.y + HH)) { p.x += v3.x - v4.x; p.z += v3.z - v4.z; } }
-    p.x = kl(p.x, .12, 10.85); p.z = kl(p.z, -6.58, 2.08); if (raak && P.opGrond) { v.x *= .9; v.z *= .9; }
+    klem(p); if (raak && P.opGrond) { v.x *= .9; v.z *= .9; }
     p.y += v.y * dt;
     if (P.opGrond) { const g = grond(p.x, p.z, .05, p.y + .14); if (g.y > p.y - .1) { p.y += (g.y - p.y) * (1 - Math.exp(-22 * dt)); if (Math.abs(g.y - p.y) < .003) p.y = g.y; v.y = 0; P.grondY = g.y; P.blok = g.blok; } else { P.opGrond = false; P.luchtT = 0; P.valY = p.y; v.y = 0; P.blok = null; } }
     else { const g = grond(p.x, p.z, .055, Math.max(y0, p.y) + .03); P.grondY = g.y; const dak = plafondBoven(p.x, p.z, .05, y0 + .15); if (v.y > 0 && p.y + HH * .8 > dak && P.geleid <= 0) { p.y = dak - HH * .8; v.y = 0; }
       if (v.y <= 0 && p.y <= g.y + .005) { p.y = g.y; P.opGrond = true; P.blok = g.blok; const kracht = -v.y; v.y = 0; P.landT = .16; if (P.geleid > -.25) { v.x *= .35; v.z *= .35; } P.geleid = 0; fxs.plof(kl(kracht / 6, .08, .8)); if (kracht > 5) cam.schok = .03; ev.land(P.blok, p.y, P.valY - p.y); } }
     // boom beklimmen
-    P.klimPauze = Math.max(0, (P.klimPauze || 0) - dt); if (boomp.staat === 'staat' && P.klimPauze <= 0) { const dx = boomp.x - p.x, dz = boomp.z - p.z, d = Math.hypot(dx, dz); if (d < .42 && (rx * dx + rz * dz) / (d || 1) > .55 && iL > .3 || (!P.opGrond && d < .5 && p.y > .25)) { P.staat = 'klim'; P.hk = Math.atan2(-dx, -dz); p.y = Math.max(p.y, .3); fxs.krab(); } }
+    P.klimPauze = Math.max(0, (P.klimPauze || 0) - dt); if (!veld.buiten && boomp.staat === 'staat' && P.klimPauze <= 0) { const dx = boomp.x - p.x, dz = boomp.z - p.z, d = Math.hypot(dx, dz); if (d < .42 && (rx * dx + rz * dz) / (d || 1) > .55 && iL > .3 || (!P.opGrond && d < .5 && p.y > .25)) { P.staat = 'klim'; P.hk = Math.atan2(-dx, -dz); p.y = Math.max(p.y, .3); fxs.krab(); } }
     // houding
     P.landT = Math.max(0, (P.landT || 0) - dt); if (!P.opGrond) { houding = 'lucht'; vlug = 14; } else if (P.landT > 0) { houding = 'duik'; vlug = 22; } else if (P.snel < .06 && iL < .08) { P.stil += dt; houding = P.stil > 26 ? 'lig' : P.stil > 15 ? 'was' : P.stil > 4.5 ? 'zit' : sl ? 'sluip' : 'staan'; vlug = 5; } else { P.stil = 0; if (sl) houding = 'sluip'; } if (!P.opGrond) P.stil = 0;
     if (P.opGrond && P.snel > .2) { P.stapT += dt * P.snel; if (P.stapT > .3) { P.stapT = 0; if (!sl) fxs.pootje(kl(P.snel / 2, .3, 1.2)); } }
@@ -84,14 +84,14 @@ export function stapSpeler(dt) {
   if (P.houdingT > 0) { P.houdingT -= dt; houding = P.houdingV; vlug = 12; }
   // pootje
   P.tikT = Math.max(0, (P.tikT || 0) - dt); if (nam('tik') && P.tikT <= 0 && P.staat !== 'actie') { P.tikT = .24; kat.tikMet(); fxs.zwiep(); P.slag = .09; P.stil = 0; }
-  if (P.slag > 0) { P.slag -= dt; if (P.slag <= 0) { const r = new THREE.Vector3(Math.sin(P.yaw), 0, Math.cos(P.yaw)); if (P.staat === 'klim') r.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); const q = p.clone().addScaledVector(r, P.staat === 'klim' ? .1 : .24); q.y += .13; const nn = tikRond(q, r, P.staat === 'klim' ? .3 : .17, 1.7 + P.snel * .5); if (nn) cam.schok = .012; if (q.x < 6.05 && q.x > 5.5 && q.z > -6.25 && q.z < -4.95 && q.y > .4 && q.y < 1.3 && r.x < -.3) ev.tv(tvTik(q)); ev.tik(q, r, nn); } }
+  if (P.slag > 0) { P.slag -= dt; if (P.slag <= 0) { const r = new THREE.Vector3(Math.sin(P.yaw), 0, Math.cos(P.yaw)); if (P.staat === 'klim') r.set(-Math.sin(P.yaw), 0, -Math.cos(P.yaw)); const q = p.clone().addScaledVector(r, P.staat === 'klim' ? .1 : .24); q.y += .13; const nn = tikRond(q, r, P.staat === 'klim' ? .3 : .17, 1.7 + P.snel * .5); if (nn) cam.schok = .012; if (!veld.buiten && q.x < 6.05 && q.x > 5.5 && q.z > -6.25 && q.z < -4.95 && q.y > .4 && q.y < 1.3 && r.x < -.3) ev.tv(tvTik(q)); ev.tik(q, r, nn); } }
   duwSpullen(p, v, .1, HH);
   // landingsring
   const r = P.staat === 'vrij' && P.opGrond ? P.doelRand : null; merk.material.opacity += ((r ? .85 : 0) - merk.material.opacity) * (1 - Math.exp(-12 * dt)); if (r) merk.position.set(r.x, r.y + .012, r.z); merk.scale.setScalar(1 + Math.sin(performance.now() * .006) * .08);
   const hel = P.staat === 'klim' ? -PI / 2 : !P.opGrond && P.staat === 'vrij' ? kl(-v.y * .13, -.6, .55) : 0; if (houding !== P.vorige) { P.vorige = houding; } kat.zet(houding, vlug);
   kat.update(dt, { pos: p, yaw: P.yaw, snel: P.staat === 'klim' ? P.snel * 1.4 : P.opGrond ? P.snel : 0, vy: v.y, grondY: P.staat === 'klim' ? 0 : P.grondY, helling: hel, draai: P.draai });
 }
-const stofjes = []; for (let i = 0; i < 14; i++) { const g = gloed(0, -5, 0, .1, 0xffe6c0); g.material.opacity = 0; stofjes.push({ g, t: 0 }); } let sti = 0;
+const stofjes = []; for (let i = 0; i < 14; i++) { const g = gloed(0, -5, 0, .1, 0xffe6c0); g.material.opacity = 0; g.layers.enable(1); stofjes.push({ g, t: 0 }); } let sti = 0;
 function stof(p) { const s = stofjes[sti = (sti + 1) % 14]; s.t = .5; s.g.position.set(p.x + (Math.random() - .5) * .15, p.y + .06, p.z + (Math.random() - .5) * .15); }
 export function stapStof(dt) { for (const s of stofjes) if (s.t > 0) { s.t -= dt; s.g.material.opacity = Math.max(0, s.t); s.g.scale.setScalar(.14 + (.5 - s.t) * .35); s.g.position.y += dt * .15; } }
 export function pose(h, t) { P.houdingV = h; P.houdingT = t; P.stil = 0; }
