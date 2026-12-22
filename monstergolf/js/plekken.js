@@ -14,3 +14,32 @@ const PLEKKEN=[
   zon:[.74,.23,-.50],zonC:[7.0,3.9,1.75],zen:[.10,.17,.36],hor:[1.05,.68,.42],amb:[.62,.56,.62],cov:.46,cirr:.85,dark:.5,seed:23,haze:.00026,
   deep:[.010,.062,.075],scat:[.11,.50,.74],sig:[.36,.095,.095],expo:.78,soort:'kliff',lp:[1200,0,-90],swell:6.5}
 ];
+
+// ---- licht: elke golf kan op een ander moment van de dag ----
+const LICHT=[
+ {id:'eigen',naam:'Standaard'},
+ {id:'ochtend',naam:'Ochtend',zon:[.60,.20,-.66],zonC:[6.6,3.5,2.0],zen:[.13,.18,.42],hor:[1.0,.62,.56],amb:[.62,.54,.68],cov:.44,cirr:.9,dark:.45,haze:.0003,expo:.8},
+ {id:'middag',naam:'Middag',zon:[.42,.78,-.46],zonC:[5.8,5.4,4.8],zen:[.05,.17,.50],hor:[.55,.76,.98],amb:[.50,.72,.98],cov:.40,cirr:.2,dark:.35,haze:.00014,expo:.7},
+ {id:'avond',naam:'Avondrood',zon:[.78,.13,-.46],zonC:[7.4,2.7,.95],zen:[.12,.10,.30],hor:[1.05,.42,.26],amb:[.58,.42,.54],cov:.50,cirr:1,dark:.6,haze:.00026,expo:.86},
+ {id:'maan',naam:'Maanlicht',zon:[.60,.42,-.60],zonC:[1.25,1.5,1.9],zen:[.010,.020,.052],hor:[.055,.085,.14],amb:[.085,.125,.20],cov:.42,cirr:.35,dark:.5,haze:.0002,expo:1.45,ster:1}];
+const plekMet=(()=>{const c={};return(k,l)=>c[k+'_'+l]||(c[k+'_'+l]={...PLEKKEN[k],...LICHT[l],id:PLEKKEN[k].id,naam:PLEKKEN[k].naam})})();
+// ---- boards: weerstand, wendbaarheid, balansverlies en sprongkracht als factor ----
+const BOARDS=[
+ {id:'allround',naam:'Allround',tekst:'In alles goed',nodig:0,k:1,wend:1,bal:1,sprong:1,kl1:[.75,.10,.03],kl2:[.02,.25,.38]},
+ {id:'gun',naam:'Gun',tekst:'Sneller, stuurt trager',nodig:3,k:.84,wend:.86,bal:.8,sprong:.95,kl1:[.02,.16,.55],kl2:[.85,.55,.05]},
+ {id:'vis',naam:'Vis',tekst:'Wendbaar en springerig',nodig:6,k:1.04,wend:1.25,bal:1.2,sprong:1.22,kl1:[.85,.50,.02],kl2:[.55,.03,.12]},
+ {id:'goud',naam:'Goud',tekst:'Voor wie alles haalde',nodig:10,k:.86,wend:1.18,bal:.75,sprong:1.18,kl1:[.62,.40,.07],kl2:[.03,.03,.03]}];
+// ---- drie opdrachten per golf ----
+const heeft=(r,re)=>r.tricks.some(t=>re.test(t.naam)), kanaal=r=>r.einde&&r.einde.soort==='kanaal';
+const OPDRACHTEN={
+ peahi:[['Haal het kanaal',kanaal],['Maak een bottom turn en een snap',r=>heeft(r,/^Bottom/)&&heeft(r,/^(Snap|Van de lip)/)],['Krijg een 6 van de jury',(r,c)=>c>=6]],
+ teahupoo:[['Blijf 4 seconden in een tube',r=>Math.max(r.tubeMax,r.tube)>=4],['Land een 360',r=>heeft(r,/^Lucht (360|720)/)],['Krijg een 7 van de jury',(r,c)=>c>=7]],
+ mavericks:[['Bouw een combo van ×4',r=>r.maxMult>=4],['Surf in totaal 8 seconden in de tube',r=>r.tubeTot>=8],['Haal het kanaal met een 7',(r,c)=>kanaal(r)&&c>=7]],
+ nazare:[['Haal 90 km/u',r=>r.top*3.6>=90],['Land een sprong en haal het kanaal',r=>heeft(r,/^Lucht/)&&kanaal(r)],['Krijg een 8 van de jury',(r,c)=>c>=8]]};
+
+// ---- surfers ----
+const SURFERS=[
+ {id:'noa',naam:'Noa',huid:[.44,.225,.125],haar:[.075,.040,.018],oog:[.10,.055,.02],staart:0,baard:1},
+ {id:'kai',naam:'Kai',huid:[.135,.066,.036],haar:[.012,.010,.010],oog:[.045,.022,.01],staart:0},
+ {id:'mila',naam:'Mila',huid:[.62,.34,.23],haar:[.50,.27,.10],oog:[.07,.18,.24],staart:1},
+ {id:'leilani',naam:'Leilani',huid:[.30,.155,.085],haar:[.022,.014,.011],oog:[.06,.03,.012],staart:1}];

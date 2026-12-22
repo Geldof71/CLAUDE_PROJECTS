@@ -58,14 +58,14 @@ const Beeld={
   const W=this.wat={v:gl.createVertexArray(),b:gl.createBuffer(),i:gl.createBuffer(),n:I.length};gl.bindVertexArray(W.v);gl.bindBuffer(gl.ARRAY_BUFFER,W.b);gl.bufferData(gl.ARRAY_BUFFER,v,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,W.i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);gl.bindVertexArray(null)},
  mesh(m){const gl=this.gl,v=gl.createVertexArray();gl.bindVertexArray(v);const at=(l,n,d)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,0,0);return b};
   const B=[at(0,3,m.P),at(1,3,m.N),at(2,3,m.K)];if(m.BI){at(3,4,m.BI);at(4,4,m.BW)}const i=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(m.I),gl.STATIC_DRAW);gl.bindVertexArray(null);return{v,n:m.I.length,B:[...B,i]}},
- modellen(){this.lichaam=this.mesh(maakLichaam());this.board=this.mesh(maakBoard());this.ski=this.mesh(maakSki())},
+ modellen(){this.lichaam=this.mesh(maakLichaam());this.hoofd=[this.mesh(maakHoofd(false)),this.mesh(maakHoofd(true))];this.board=this.mesh(maakBoard());this.ski=this.mesh(maakSki());this.heli=this.mesh(maakHeli());this.rotor=this.mesh(maakRotor());this.meeuw=this.mesh(maakMeeuw());this.boot=this.mesh(maakBoot())},
  plek(pl){ // alles wat bij een plek hoort klaarzetten
   const gl=this.gl;this.pl=pl;const sun=V.norm(pl.zon);
   Golf.bakeLicht(sun,pl.H);
   this.texData('L',LI,LQ,gl.RGBA16F,gl.RGBA,gl.FLOAT,Golf.L,gl.LINEAR,gl.CLAMP_TO_EDGE);
   if(!this.vormKlaar){this.texData('A',NI,NQ,gl.RGBA32F,gl.RGBA,gl.FLOAT,Golf.A,gl.NEAREST,gl.CLAMP_TO_EDGE);this.texData('D',NI,NQ,gl.RGBA16F,gl.RGBA,gl.FLOAT,Golf.D,gl.LINEAR,gl.CLAMP_TO_EDGE);this.vormKlaar=true}
   this.landen=this.landen||{};this.land=this.landen[pl.soort]||(this.landen[pl.soort]=this.mesh(maakLand(pl.soort)));
-  this.U={uSun:sun,uSunC:pl.zonC,uZen:pl.zen,uHor:pl.hor,uAmb:pl.amb,uHaze:pl.haze,uCov:pl.cov,uCirr:pl.cirr,uDark:pl.dark,uSeed:pl.seed,uDeep:pl.deep,uScat:pl.scat,uSig:pl.sig.map(x=>x*2.7),uRuw:pl.ruw,uStreep:pl.streep,uH:pl.H,uWc:.93*Math.sqrt(GR*pl.H),uChop:pl.chop*Math.min(1.8,pl.H/12),uSwell:pl.swell,
+  this.U={uSun:sun,uSunC:pl.zonC,uZen:pl.zen,uHor:pl.hor,uAmb:pl.amb,uHaze:pl.haze,uCov:pl.cov,uCirr:pl.cirr,uDark:pl.dark,uSter:pl.ster||0,uSeed:pl.seed,uDeep:pl.deep,uScat:pl.scat,uSig:pl.sig.map(x=>x*2.7),uRuw:pl.ruw,uStreep:pl.streep,uH:pl.H,uWc:.93*Math.sqrt(GR*pl.H),uChop:pl.chop*Math.min(1.8,pl.H/12),uSwell:pl.swell,
    tA:this.tex.A,tD:this.tex.D,tL:this.tex.L,tRim:this.tex.rim,tGolfje:this.tex.golfje,tSch:this.sT};
   const w=this.laag?2048:4096,h=w/4;if(this.panoT)gl.deleteTexture(this.panoT);const t=this.panoT=gl.createTexture(),f=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,10,this.hdr?gl.RGBA16F:gl.RGBA8,w,h);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -94,17 +94,25 @@ const Beeld={
   let sv=null,sm=null;if(F.ski){sm=M.basis(F.ski.f,F.ski.n,V.cross(F.ski.f,F.ski.n),F.ski.o);sv=new Float32Array(208);huidMatrices(F.ski.J).forEach((m,k)=>sv.set(m,k*16))}
   const mesh=(P,m,o)=>{this.zet(P,U,o);gl.bindVertexArray(m.v);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
   gl.bindFramebuffer(gl.FRAMEBUFFER,this.sF);gl.viewport(0,0,1536,1536);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
-  const Sv={uVP:U.uSVP};mesh(p.sBot,this.lichaam,{...Sv,uBot:bv});mesh(p.sModel,this.board,{...Sv,uM:bm});if(sm)mesh(p.sModel,this.ski,{...Sv,uM:sm});
+  const Sv={uVP:U.uSVP};const su1=F.wie||SURFERS[0],su2=SURFERS[su1===SURFERS[1]?0:1];mesh(p.sBot,this.lichaam,{...Sv,uBot:bv});mesh(p.sBot,this.hoofd[su1.staart],{...Sv,uBot:bv});mesh(p.sModel,this.board,{...Sv,uM:bm});if(sm)mesh(p.sModel,this.ski,{...Sv,uM:sm});
   gl.bindFramebuffer(gl.FRAMEBUFFER,this.rt[0].f);gl.viewport(0,0,w,h);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
   gl.depthMask(false);gl.disable(gl.DEPTH_TEST);this.zet(p.lucht,U);this.scherm();gl.enable(gl.DEPTH_TEST);gl.depthMask(true);
   const land=M.basis([1,0,0],[0,1,0],[0,0,1],[pl.lp[0],-1,pl.lp[2]+Math.max(120,900-F.t*U.uWc)*.14]);
   mesh(p.model,this.land,{uM:land,uSoort:3,uGlans:.05,uAO:1});
   this.zet(p.water,U);gl.bindVertexArray(this.wat.v);gl.drawElements(gl.TRIANGLES,this.wat.n,gl.UNSIGNED_INT,0);
-  const ao={uAO:F.ao,uKl1:F.kl1||[.75,.10,.03],uKl2:[.02,.25,.38]};
-  if(!C.kop)mesh(p.bot,this.lichaam,{uBot:bv,uSoort:1,uGlans:.3,...ao});
+  const ao={uAO:F.ao,uKl1:F.kl1||[.75,.10,.03],uKl2:F.kl2||[.02,.25,.38]};
+  const wie=w=>({uHuid:w.huid,uHaar:w.haar,uOog:w.oog,uBaard:w.baard||0});mesh(p.bot,this.lichaam,{uBot:bv,uSoort:1,uGlans:.3,...wie(su1),...ao});if(!C.kop)mesh(p.bot,this.hoofd[su1.staart],{uBot:bv,uSoort:1,uGlans:.3,...wie(su1),...ao});
   mesh(p.model,this.board,{uM:bm,uSoort:2,uGlans:.9,...ao});
-  if(sm){mesh(p.model,this.ski,{uM:sm,uSoort:0,uGlans:.8,uAO:1,uZon:1});mesh(p.bot,this.lichaam,{uBot:sv,uSoort:1,uGlans:.3,uAO:1,uZon:1,uKl1:[.03,.25,.45]});}
-  if(F.touw){const a=F.touw[0],b=F.touw[1],L=[];for(let k=0;k<=12;k++){const t=k/12,q=V.mix(a,b,t);q[1]-=4*t*(1-t)*.28;const c=V.norm(V.cross(V.sub(b,a),V.sub(C.e,q))),d=Math.max(.014,V.len(V.sub(C.e,q))*.0014);L.push(...V.mad(q,c,d),...V.mad(q,c,-d))}gl.bindVertexArray(this.tV);gl.bindBuffer(gl.ARRAY_BUFFER,this.tB);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(L));this.zet(p.touw,U);gl.drawArrays(gl.TRIANGLE_STRIP,0,26)}
+  if(sm){mesh(p.model,this.ski,{uM:sm,uSoort:0,uGlans:.8,uAO:1,uZon:1});for(const m of[this.lichaam,this.hoofd[su2.staart]])mesh(p.bot,m,{uBot:sv,uSoort:1,uGlans:.3,uAO:1,uZon:1,...wie(su2),uKl1:[.03,.25,.45],uKl2:[.7,.7,.7]});}
+  // leven rond de golf: helikopter, meeuwen en een boot met publiek in het kanaal
+  const los=(m,x,o)=>mesh(p.model,m,{uM:x,uSoort:0,uGlans:.5,uAO:1,uZon:1,...o}),t=F.t,H=pl.H,q=F.J.bekken;
+  {const e=[q[0]*.985+34+5*Math.sin(t*.21),H*1.25+13+1.6*Math.sin(t*.5),30+H*.8+5*Math.sin(t*.17)],f=V.norm([q[0]-e[0]+14,-5,q[2]-e[2]]),rr=V.norm(V.cross(f,V.norm([.14*Math.sin(t*.4),1,.1]))),u=V.cross(rr,f);
+   if(V.len(V.sub(C.e,e))>9){los(this.heli,M.basis(f,u,rr,e));for(let k=0;k<2;k++){const a=t*31+k*.35;los(this.rotor,M.basis(V.rot(f,u,a),u,V.rot(rr,u,a),V.mad(e,u,2.95)))}}}
+  for(let k=0;k<11;k++){const a=t*(.13+.02*(k%4))+k*2.4,R=16+k*4.5,c=[q[0]+34+Math.cos(a)*R,H*1.05+5+(k*37%13)+2*Math.sin(t*.6+k),14+Math.sin(a)*R*.7],f=V.norm([-Math.sin(a),.05*Math.cos(t+k),Math.cos(a)*.7]),rr=V.norm(V.cross(f,V.norm([Math.cos(a)*-.35,1,Math.sin(a)*-.35]))),u=V.cross(rr,f),g=Math.sin(t*.5+k)>-.2?.45+.95*Math.sin(t*(8+k%3)+k*2):.5,z=1.35;los(this.meeuw,M.basis(V.mul(f,z),V.mul(u,z*g+(Math.abs(g)<.04?.05:0)),V.mul(rr,z),c),{uGlans:.05})}
+  {const w=.05*Math.sin(t*.9),v=.035*Math.sin(t*.7+1),f=V.norm([-.94,w,-.34]),rr=V.norm(V.cross(f,[v,1,0]));los(this.boot,M.basis(f,V.cross(rr,f),rr,[790,-.25+.35*Math.sin(t*.8),62+H*1.2]))}
+  // sleeptouw en leash
+  const lijnen=[];if(F.touw)lijnen.push([F.touw[0],F.touw[1],.28,.0014,[.9,.55,.12]]);{const a=V.add(V.mad(F.o,F.f,-.93),V.mul(F.n,.07)),b=V.add(F.J.enL,V.mul(F.n,.01));if(V.len(V.sub(a,b))<4)lijnen.push([a,b,-.10,.0007,F.kl2||[.05,.05,.06]])}
+  for(const[a,b,zak,dik,kleur]of lijnen){const L=[];for(let k=0;k<=12;k++){const t=k/12,q=V.mix(a,b,t);q[1]-=4*t*(1-t)*zak;const c=V.norm(V.cross(V.sub(b,a),V.sub(C.e,q))),d=Math.max(dik*8,V.len(V.sub(C.e,q))*dik);L.push(...V.mad(q,c,d),...V.mad(q,c,-d))}gl.bindVertexArray(this.tV);gl.bindBuffer(gl.ARRAY_BUFFER,this.tB);gl.bufferSubData(gl.ARRAY_BUFFER,0,new Float32Array(L));this.zet(p.touw,U,{uKleur:kleur});gl.drawArrays(gl.TRIANGLE_STRIP,0,26)}
   // doorzichtige lagen
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   const ns=FX.spoorData();if(ns>1){gl.bindVertexArray(this.wV);gl.bindBuffer(gl.ARRAY_BUFFER,this.wB);gl.bufferSubData(gl.ARRAY_BUFFER,0,FX.sd,0,ns*30);this.zet(p.spoor,U);gl.drawElements(gl.TRIANGLES,(ns-1)*24,gl.UNSIGNED_SHORT,0)}

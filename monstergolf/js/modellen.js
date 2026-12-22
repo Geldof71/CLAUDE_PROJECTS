@@ -2,8 +2,8 @@
 /* Modellen, allemaal in code gemaakt.
    Lichaam: afstandsveld van afgeronde kegels, omgezet naar een net (surface nets) en daarna aan een skelet gehangen. */
 const RUST={bekken:[0,.95,0],borst:[0,1.25,0],nek:[0,1.49,-.005],kruin:[0,1.80,.01],
- schL:[-.185,1.42,0],schR:[.185,1.42,0],elL:[-.395,1.215,-.01],elR:[.395,1.215,-.01],haL:[-.585,1.02,.02],haR:[.585,1.02,.02],
- heL:[-.095,.92,0],heR:[.095,.92,0],knL:[-.135,.50,.012],knR:[.135,.50,.012],enL:[-.165,.085,-.02],enR:[.165,.085,-.02],teL:[-.185,.03,.16],teR:[.185,.03,.16]};
+ schL:[.185,1.42,0],schR:[-.185,1.42,0],elL:[.395,1.215,-.01],elR:[-.395,1.215,-.01],haL:[.585,1.02,.02],haR:[-.585,1.02,.02],
+ heL:[.095,.92,0],heR:[-.095,.92,0],knL:[.135,.50,.012],knR:[-.135,.50,.012],enL:[.165,.085,-.02],enR:[-.165,.085,-.02],teL:[.185,.03,.16],teR:[-.185,.03,.16]};
 // botten: begin, eind, hint (as die de rol bepaalt)
 const BOT=[['bekken','borst','heup'],['borst','nek','sch'],['nek','kruin','kijk'],
  ['schL','elL','armL'],['schR','elR','armR'],['elL','haL','armL'],['elR','haR','armR'],
@@ -16,8 +16,8 @@ function hint(J,h){
  // buigvlak: normaal op bovenste en onderste deel, met terugval als de ledemaat gestrekt is
  const ref=V.sub(J.heR,J.heL);
  if(h[0]==='a'){const a=V.norm(V.sub(J['el'+s],J['sch'+s])),b=V.norm(V.sub(J['ha'+s],J['el'+s]));let n=V.cross(a,b);
-  const f=V.cross(a,V.cross(V.norm(V.sub(J.schR,J.schL)),V.norm(V.sub(J.nek,J.borst))));const fb=V.cross(V.norm(V.sub(J.nek,J.borst)),a);
-  const t=s==='R'?-1:1;if(V.dot(n,fb)*t<0)n=V.mul(n,-1);return V.add(V.mul(n,t),V.mul(fb,.12))}
+  // een elleboog buigt altijd naar voren
+  const voor=V.norm(V.cross(V.sub(J.nek,J.borst),V.sub(J.schR,J.schL))),ref=V.cross(a,voor);if(V.dot(n,ref)<0)n=V.mul(n,-1);return V.add(n,V.mul(ref,.15))}
  const a=V.norm(V.sub(J['kn'+s],J['he'+s])),b=V.norm(V.sub(J['en'+s],J['kn'+s])),vt=V.norm(V.sub(J['te'+s],J['en'+s]));
  let n=V.cross(b,a);if(V.len(n)<.08||h[0]==='v')n=V.mix(V.norm(ref),V.norm(V.cross(vt,V.mul(b,-1))),h[0]==='v'?1:.4);
  if(V.dot(n,V.cross(vt,V.mul(b,-1)))<0)n=V.mul(n,-1);
@@ -27,55 +27,84 @@ function botten(J){return BOT.map(([a,b,h])=>{const y=V.norm(V.sub(J[b],J[a]));l
 const RUST_INV=botten(RUST).map(M.rigidInv);
 const huidMatrices=J=>botten(J).map((m,k)=>M.mul(m,RUST_INV[k]));
 
-function maakLichaam(){
- const R=RUST,pr=[];
- const keg=(a,b,r1,r2,k=.03,sq=1)=>pr.push([a,b,r1,r2,k,sq]);
- const p=(x,y,z)=>[x,y,z];
- keg(p(-.055,.93,-.012),p(.055,.93,-.012),.118,.118);                      // bekken
- keg(p(-.06,.90,-.05),p(.06,.90,-.05),.088,.088,.04);                      // billen
- keg(p(0,1.0,0),p(0,1.16,.005),.115,.125,.06);                             // buik
- keg(p(-.075,1.31,.008),p(.075,1.31,.008),.128,.128,.07);                   // borstkas
- keg(p(-.10,1.40,-.012),p(.10,1.40,-.012),.082,.082,.06);                   // schoudergordel
- keg(p(0,1.44,-.01),p(0,1.56,.0),.058,.053,.035);                           // hals
- keg(p(0,1.67,-.012),p(0,1.705,-.018),.090,.088,.02);                       // schedel
- keg(p(0,1.60,.032),p(0,1.65,.032),.052,.066,.035);                         // kaak
- keg(p(0,1.645,.092),p(0,1.668,.084),.013,.009,.018);                       // neus
- for(const s of[-1,1]){const S=s<0?'L':'R';
-  keg(R['sch'+S],R['el'+S],.058,.043,.04);keg(R['el'+S],V.mix(R['el'+S],R['ha'+S],.86),.043,.028,.02);
-  const h=R['ha'+S],d=V.norm(V.sub(h,R['el'+S]));keg(V.mad(h,d,-.03),V.mad(h,d,.045),.031,.024,.015);
-  keg(V.mad(h,d,.05),V.mad(h,d,.10),.021,.013,.02);keg(V.add(V.mad(h,d,-.01),[0,.01,.03]),V.add(V.mad(h,d,.035),[0,.01,.055]),.012,.010,.012);
-  keg(R['he'+S],R['kn'+S],.088,.056,.05);keg(R['kn'+S],V.mix(R['kn'+S],R['en'+S],.35),.054,.056,.03);
-  keg(V.mix(R['kn'+S],R['en'+S],.3),R['en'+S],.056,.034,.03);
-  keg(V.add(R['en'+S],[0,-.035,-.02]),V.add(R['te'+S],[0,0,-.03]),.036,.032,.02);keg(V.add(R['te'+S],[0,0,-.05]),V.add(R['te'+S],[s*.006,-.006,.04]),.034,.022,.02);}
- const nq=pr.length,Q=new Float64Array(nq*10);pr.forEach(([a,b,r1,r2,k],j)=>{const d=V.sub(b,a);Q.set([...a,...d,1/V.dot(d,d),r1,r2-r1,k],j*10)});
- const dist=(x,y,z)=>{let d=1;for(let j=0;j<nq*10;j+=10){
+// afstandsveld uit afgeronde kegels [van, tot, straal1, straal2, zachtheid]
+function veld(pr){
+ const m=pr.length*10,Q=new Float64Array(m);pr.forEach(([a,b,r1,r2,k=.03],j)=>{const d=V.sub(b,a);Q.set([...a,...d,1/Math.max(1e-9,V.dot(d,d)),r1,r2-r1,k],j*10)});
+ return(x,y,z)=>{let d=1;for(let j=0;j<m;j+=10){
   const px=x-Q[j],py=y-Q[j+1],pz=z-Q[j+2],bx=Q[j+3],by=Q[j+4],bz=Q[j+5];let t=(px*bx+py*by+pz*bz)*Q[j+6];t=t<0?0:t>1?1:t;
-  const ex=px-bx*t,ey=py-by*t,ez=pz-bz*t,e=Math.sqrt(ex*ex+ey*ey+ez*ez)-(Q[j+7]+Q[j+8]*t),k=Q[j+9];let h=k-(d>e?d-e:e-d);h=h>0?h/k:0;d=(d<e?d:e)-h*h*k*.25}return d};
- const c=.0145,O=[-.73,-.03,-.21],n=[102,132,34],nx=n[0]+1,ny=n[1]+1,nz=n[2]+1,F=new Float32Array(nx*ny*nz),id=(i,j,k)=>i+nx*(j+ny*k);
- // eerst grove blokken, alleen dicht bij de huid fijn rekenen
- for(let K=0;K<nz;K+=5)for(let J=0;J<ny;J+=5)for(let I=0;I<nx;I+=5){const g=dist(O[0]+(I+2)*c,O[1]+(J+2)*c,O[2]+(K+2)*c),ver=Math.abs(g)>.078;
+  const ex=px-bx*t,ey=py-by*t,ez=pz-bz*t,e=Math.sqrt(ex*ex+ey*ey+ez*ez)-(Q[j+7]+Q[j+8]*t),k=Q[j+9];let h=k-(d>e?d-e:e-d);h=h>0?h/k:0;d=(d<e?d:e)-h*h*k*.25}return d}}
+// huid om een afstandsveld trekken (surface nets). gew geeft botgewichten, stof het materiaalnummer
+function huid(dist,lo,hi,c,gew,stof){
+ const n=[0,1,2].map(i=>Math.ceil((hi[i]-lo[i])/c)),O=lo,nx=n[0]+1,ny=n[1]+1,nz=n[2]+1,F=new Float32Array(nx*ny*nz),id=(i,j,k)=>i+nx*(j+ny*k);
+ for(let K=0;K<nz;K+=5)for(let J=0;J<ny;J+=5)for(let I=0;I<nx;I+=5){const g=dist(O[0]+(I+2)*c,O[1]+(J+2)*c,O[2]+(K+2)*c),ver=Math.abs(g)>c*5.6;
   for(let k=K;k<Math.min(nz,K+5);k++)for(let j=J;j<Math.min(ny,J+5);j++)for(let i=I;i<Math.min(nx,I+5);i++)F[id(i,j,k)]=ver?g:dist(O[0]+i*c,O[1]+j*c,O[2]+k*c)}
- const vi=new Int32Array(nx*ny*nz).fill(-1),P=[],N=[],BI=[],BW=[],I=[];
+ const vi=new Int32Array(nx*ny*nz).fill(-1),P=[],N=[],K=[],BI=[],BW=[],I=[],e=c*.4;
  for(let k=0;k<n[2];k++)for(let j=0;j<n[1];j++)for(let i=0;i<n[0];i++){
-  let sx=0,sy=0,sz=0,m=0;const z=id(i,j,k),f0=F[z]<0;if((F[z+1]<0)===f0&&(F[z+nx]<0)===f0&&(F[z+nx+1]<0)===f0&&(F[z+nx*ny]<0)===f0&&(F[z+nx*ny+1]<0)===f0&&(F[z+nx*ny+nx]<0)===f0&&(F[z+nx*ny+nx+1]<0)===f0)continue;
-  const f=[];for(let q=0;q<8;q++)f.push(F[id(i+(q&1),j+(q>>1&1),k+(q>>2))]);
+  const z=id(i,j,k),f0=F[z]<0,l=nx*ny;if((F[z+1]<0)===f0&&(F[z+nx]<0)===f0&&(F[z+nx+1]<0)===f0&&(F[z+l]<0)===f0&&(F[z+l+1]<0)===f0&&(F[z+l+nx]<0)===f0&&(F[z+l+nx+1]<0)===f0)continue;
+  let sx=0,sy=0,sz=0,m=0;const f=[];for(let q=0;q<8;q++)f.push(F[id(i+(q&1),j+(q>>1&1),k+(q>>2))]);
   for(let q=0;q<8;q++)for(const b of[1,2,4])if(!(q&b)&&(f[q]<0)!==(f[q|b]<0)){const t=f[q]/(f[q]-f[q|b]);sx+=(q&1)+(b===1?t:0);sy+=(q>>1&1)+(b===2?t:0);sz+=(q>>2)+(b===4?t:0);m++}
-  if(!m)continue;const v=[O[0]+(i+sx/m)*c,O[1]+(j+sy/m)*c,O[2]+(k+sz/m)*c],e=.006;
-  vi[id(i,j,k)]=P.length/3;P.push(...v);
+  const v=[O[0]+(i+sx/m)*c,O[1]+(j+sy/m)*c,O[2]+(k+sz/m)*c];vi[z]=P.length/3;P.push(...v);
   N.push(...V.norm([dist(v[0]+e,v[1],v[2])-dist(v[0]-e,v[1],v[2]),dist(v[0],v[1]+e,v[2])-dist(v[0],v[1]-e,v[2]),dist(v[0],v[1],v[2]+e)-dist(v[0],v[1],v[2]-e)]));
-  // gewichten: dichtstbijzijnde botten, zachte overgang bij gewrichten
-  const ds=BOT.map(([a,b],q)=>{a=RUST[a];b=RUST[b];if(q===5||q===6)b=V.mix(a,b,1.6);const ab=V.sub(b,a),t=clamp(V.dot(V.sub(v,a),ab)/V.dot(ab,ab));
-   let d=V.len(V.sub(v,V.mad(a,ab,t)));if(q===0)d-=.075;if(q===1)d-=.085;if(q===2)d-=.05;
-   if((BOT[q][0].slice(-1)==='L'&&v[0]>.01)||(BOT[q][0].slice(-1)==='R'&&v[0]<-.01))d+=1;if(q>=7&&v[1]>1.02)d+=1;if(q>=3&&q<=6&&Math.abs(v[0])<.12)d+=1;return[d,q]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
-  const w=ds.map(d=>Math.max(0,1-(d[0]-ds[0][0])/.055)**2),W=w.reduce((a,b)=>a+b);
-  BI.push(...ds.map(d=>d[1]));BW.push(...w.map(x=>x/W))}
+  const w=gew(v);for(let q=0;q<4;q++){BI.push(w[q]?w[q][0]:0);BW.push(w[q]?w[q][1]:0)}K.push(stof(v),0,0)}
  for(let k=1;k<n[2];k++)for(let j=1;j<n[1];j++)for(let i=1;i<n[0];i++){const a=F[id(i,j,k)]<0;
   const q=(A,B,C,D,f)=>f?I.push(A,B,C,A,C,D):I.push(A,C,B,A,D,C);
   if(a!==(F[id(i+1,j,k)]<0))q(vi[id(i,j-1,k-1)],vi[id(i,j,k-1)],vi[id(i,j,k)],vi[id(i,j-1,k)],a);
   if(a!==(F[id(i,j+1,k)]<0))q(vi[id(i-1,j,k-1)],vi[id(i-1,j,k)],vi[id(i,j,k)],vi[id(i,j,k-1)],a);
   if(a!==(F[id(i,j,k+1)]<0))q(vi[id(i-1,j-1,k)],vi[id(i,j-1,k)],vi[id(i,j,k)],vi[id(i-1,j,k)],a)}
- return{P,N,K:P.map(()=>1),BI,BW,I};
-}
+ return{P,N,K,BI,BW,I}}
+const voeg=(...g)=>{const o={P:[],N:[],K:[],BI:[],BW:[],I:[]};for(const m of g){const b=o.P.length/3;for(const k of['P','N','K','BI','BW'])for(const x of m[k])o[k].push(x);for(const x of m.I)o.I.push(x+b)}return o};
+// gewichten: dichtstbijzijnde botten, zachte overgang bij gewrichten
+function botGewicht(v){
+ const ds=BOT.map(([a,b],q)=>{a=RUST[a];b=RUST[b];const ab=V.sub(b,a),t=clamp(V.dot(V.sub(v,a),ab)/V.dot(ab,ab));
+  let d=V.len(V.sub(v,V.mad(a,ab,t)));if(q===0)d-=.075;if(q===1)d-=.085;if(q===2)d-=.05;const z=BOT[q][0].slice(-1);
+  if((z==='R'&&v[0]>.01)||(z==='L'&&v[0]<-.01))d+=1;if(q>=7&&v[1]>1.02)d+=1;if(q>=3&&q<=6&&Math.abs(v[0])<.12)d+=1;return[d,q]}).sort((a,b)=>a[0]-b[0]).slice(0,4);
+ const w=ds.map(d=>Math.max(0,1-(d[0]-ds[0][0])/.055)**2),W=w.reduce((a,b)=>a+b);return ds.map((d,k)=>[d[1],w[k]/W])}
+// materialen: 0 wetsuit, 1 huid, 2 haar, 3 oog, 4 vest
+function maakLichaam(){
+ const R=RUST,pr=[],keg=(...a)=>pr.push(a),delen=[];
+ const romp=[[[-.055,.93,-.012],[.055,.93,-.012],.116,.116],[[-.06,.895,-.052],[.06,.895,-.052],.086,.086,.04],[[0,1.0,0],[0,1.16,.005],.110,.122,.06],
+  [[-.075,1.31,.008],[.075,1.31,.008],.126,.126,.07],[[-.10,1.40,-.012],[.10,1.40,-.012],.080,.080,.06]];
+ romp.forEach(r=>pr.push(r));keg([0,1.44,-.012],[0,1.50,-.012],.060,.058,.04);
+ for(const s of[-1,1]){const S=s<0?'R':'L',sch=R['sch'+S],el=R['el'+S],ha=R['ha'+S],he=R['he'+S],kn=R['kn'+S],en=R['en'+S];
+  keg([s*.03,1.475,-.02],[s*.165,1.435,-.008],.042,.044,.05);                              // monnikskapspier
+  keg(V.add(sch,[s*.004,-.004,0]),V.mix(sch,el,.35),.064,.050,.045);                       // schouder
+  keg(V.mix(sch,el,.3),el,.049,.040,.03);keg(V.add(V.mix(sch,el,.55),[0,.008,.012]),V.add(V.mix(sch,el,.7),[0,.006,.010]),.040,.037,.02);
+  keg(el,V.mix(el,ha,.35),.041,.042,.02);keg(V.mix(el,ha,.3),V.mix(el,ha,.86),.042,.027,.03);
+  keg(V.add(he,[s*.008,-.02,.006]),V.mix(he,kn,.55),.088,.071,.05);keg(V.mix(he,kn,.5),kn,.071,.053,.03);keg(V.add(kn,[0,.012,.022]),V.add(kn,[0,-.012,.022]),.036,.034,.02);
+  keg(kn,V.mix(kn,en,.5),.050,.046,.03);keg(V.add(V.mix(kn,en,.18),[s*.004,0,-.024]),V.add(V.mix(kn,en,.42),[0,0,-.018]),.043,.036,.035);keg(V.mix(kn,en,.45),V.mix(kn,en,.90),.045,.034,.03)}
+ delen.push(huid(veld(pr),[-.66,.05,-.20],[.66,1.60,.19],.0118,botGewicht,()=>0));
+ // opblaasbaar vest: de romp, dikker, met hals en armsgaten
+ const rv=veld(romp),bol=(v,c,r)=>Math.sqrt((v[0]-c[0])**2+(v[1]-c[1])**2+(v[2]-c[2])**2)-r,zm=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.max(a,b)+h*h*k*.25};
+ const vest=(x,y,z)=>{let d=rv(x,y,z)-.021-.005*Math.cos(clamp((y-1.06)/.36)*Math.PI*8)*(Math.abs(x)>.02?1:.2);const v=[Math.abs(x),y,z];d=zm(d,1.055-y,.02);d=zm(d,-bol(v,[.222,1.405,0],.079),.02);d=zm(d,-bol(v,[0,1.515,.060],.090),.02);return zm(d,y-1.475,.02)};
+ delen.push(huid(vest,[-.26,1.03,-.20],[.26,1.50,.20],.0105,botGewicht,()=>4));
+ for(const s of[-1,1]){const S=s<0?'R':'L',el=R['el'+S],ha=R['ha'+S],d=V.norm(V.sub(ha,el)),W=V.mad(ha,d,-.035),kr=V.mul(V.cross([0,0,1],d),-s),at=(l,z,c=0)=>V.add(V.mad(W,d,l),V.add([0,0,z],V.mul(kr,c))),h=[];
+  h.push([at(-.03,0),at(.02,0),.026,.024,.02]);
+  [[.029,.036,.0092],[.0098,.041,.0095],[-.0098,.038,.0090],[-.028,.029,.0080]].forEach(([o,l,r])=>{const sp=o*1.18;h.push([at(.02,o*.6),at(.088,o),.0165,.0125,.013]);h.push([at(.088,o),at(.088+l,sp,.006),r+.0012,r,.005]);h.push([at(.088+l,sp,.006),at(.088+l*1.72,sp*1.04,.021),r,r*.80,.003])});
+  h.push([at(.022,.022,.004),at(.058,.050,.012),.0155,.0115,.013]);h.push([at(.058,.050,.012),at(.090,.056,.020),.0110,.0082,.004]);
+  const m=at(.06,0);delen.push(huid(veld(h),V.sub(m,[.125,.125,.085]),V.add(m,[.125,.125,.085]),.0046,()=>[[S==='L'?5:6,1]],()=>1));
+  const en=R['en'+S],te=R['te'+S],f=[];f.push([V.add(en,[0,.055,.004]),V.add(en,[0,-.012,0]),.032,.034,.02]);f.push([V.add(en,[0,-.043,-.022]),V.add(en,[0,-.046,.01]),.032,.030,.02]);
+  f.push([V.add(en,[0,-.018,.018]),V.add(te,[0,.001,-.045]),.036,.026,.025]);f.push([V.add(en,[s*.012,-.05,.02]),V.add(te,[s*.024,-.010,-.03]),.024,.018,.02]);f.push([V.add(te,[-.024,-.006,-.028]),V.add(te,[.024,-.008,-.032]),.021,.019,.015]);
+  for(let k=0;k<5;k++){const o=-s*(.030-k*.0148),r=k?.0098-k*.0006:.0138,l=k?.040-k*.0062:.043;f.push([V.add(te,[o,-.008,-.022]),V.add(te,[o*1.12,-.012,-.022+l]),r+.002,r*.9,.005])}
+  delen.push(huid(veld(f),[en[0]-.08,-.012,-.085],[en[0]+.10,.16,.225],.0058,v=>{const t=sstep(.075,.125,v[1]);return[[S==='L'?11:12,1-t],[S==='L'?9:10,t]]},()=>1))}
+ return voeg(...delen)}
+function maakHoofd(staart){
+ const pr=[],p=(...a)=>pr.push(a);
+ const schedel=[[[0,1.716,-.036],[0,1.716,.018],.079,.075,.02]];pr.push(...schedel);
+ p([0,1.44,-.015],[0,1.60,-.014],.055,.050,.02);p([0,1.700,.024],[0,1.618,.036],.066,.043,.03);p([0,1.588,.066],[0,1.590,.068],.018,.018,.022);
+ p([-.030,1.695,.077],[.030,1.695,.077],.012,.012,.014);p([0,1.690,.086],[0,1.657,.106],.0072,.0105,.012);
+ p([-.017,1.6285,.0845],[.017,1.6285,.0845],.0060,.0060,.007);p([-.014,1.6185,.0835],[.014,1.6185,.0835],.0070,.0070,.006);
+ for(const s of[-1,1]){p([s*.052,1.640,-.004],[s*.012,1.590,.060],.021,.019,.028);p([s*.042,1.664,.050],[s*.036,1.660,.056],.020,.018,.026);p([s*.0095,1.6535,.095],[s*.0095,1.6535,.098],.0078,.0072,.007);
+  p([s*.084,1.696,-.016],[s*.079,1.660,-.005],.0135,.0085,.006);p([s*.090,1.700,-.022],[s*.087,1.678,-.024],.0070,.0055,.006);p([s*.024,1.56,.012],[s*.012,1.46,.035],.013,.012,.02)}
+ const vel=veld(pr),oog=(x,y,z)=>Math.sqrt((Math.abs(x)-.0315)**2+(y-1.6755)**2+(z-.0705)**2)-.0142;
+ const gezicht=(x,y,z)=>{const a=vel(x,y,z),b=.0165-Math.sqrt((Math.abs(x)-.0315)**2+((y-1.6755)*1.35)**2+(z-.096)**2),k=.008,h=Math.max(k-Math.abs(a-b),0)/k;return Math.max(a,b)+h*h*k*.25};
+ const sv=veld([...schedel,[[0,1.70,-.045],[0,1.655,-.050],.076,.052,.04]]),st=veld([[[0,1.742,-.112],[0,1.735,-.126],.026,.024,.01],[[0,1.735,-.135],[0,1.66,-.172],.023,.027,.02],[[0,1.66,-.172],[0,1.52,-.168],.027,.007,.02]]);
+ const haar=(x,y,z)=>{const hk=Math.atan2(x,z+.03),pl=staart?.0035*Math.sin(hk*34+y*20):.0055*Math.sin(hk*17+y*55)*Math.sin(y*95+x*60)+.003*Math.sin(hk*41);
+  // de dikte loopt naar nul bij de haarlijn, met inhammen bij de slapen
+  const ax=Math.abs(x),lijn=y-(staart?1.690:1.695)-z*.60-.012*sstep(.018,.045,ax)*sstep(.0,.05,z)+.030*sstep(.060,.078,ax)*sstep(.045,.0,Math.abs(z-.004))+.0035*Math.sin(x*230+z*170)+.0025*Math.sin(x*97+z*330),vol=sstep(0,.030,lijn);
+  let d=sv(x,y,z)+.0015-vol*((staart?.0085:.0065+.0135*sstep(1.725,1.785,y)*(.75+.35*sstep(-.06,.05,z)))+pl);d=Math.max(d,-lijn*.8);
+  if(staart)d=Math.min(d,st(x,y,z)-.0025*Math.sin(Math.atan2(x,z+.16)*9+y*40));return d};
+ const alles=(x,y,z)=>Math.min(gezicht(x,y,z),oog(x,y,z),haar(x,y,z));
+ return huid(alles,[-.115,1.455,-.215],[.115,1.835,.13],.0050,v=>{const t=v[2]<-.10?1:sstep(1.485,1.575,v[1]);return[[2,t],[1,1-t]]},v=>{const g=gezicht(...v),o=oog(...v),h=haar(...v);return h<g&&h<o?2:1})}
 
 // verzamelaar voor losse vormen met kleur
 class Net{constructor(){this.P=[];this.N=[];this.K=[];this.I=[]}
@@ -100,6 +129,7 @@ function maakBoard(){ // towboard van 2 meter, x is de neus
   roc=x=>{const t=x/L;return .13*Math.pow(Math.max(0,t),2.6)+.045*Math.pow(Math.max(0,-t),2.4)};
  const f=kant=>(u,v)=>{const x=lerp(-L,L,u),w=Math.max(.002,br(x)),c=v*2-1,z=w*Math.sin(c*Math.PI/2),k=Math.sqrt(Math.max(0,1-(z/w)**2)),d=.030*Math.min(1,w/.12);return[x,roc(x)+(kant>0?d*Math.pow(k,.7):-d*.62*Math.pow(k,.45)),z]};
  N.rooster(48,16,f(1),[1,1,1],true);N.rooster(48,16,f(-1),[1,1,1]);
+ for(const x of[.32,-.42])N.rooster(12,2,(u,v)=>{const a=u*Math.PI;return[x-Math.cos(a)*.085,.02+Math.sin(a)*.088,-.075+(v-.5)*.05]},[.03,.03,.03]);
  for(const[x,z,k]of[[-.72,-.13,.12],[-.72,.13,.12],[-.88,0,.10]])N.rooster(5,2,(u,v)=>{const y=roc(x)-.01-u*k;return[x+.055-v*.11*(1-u*.62)-u*u*.075,y,z+Math.sign(z)*u*.02]},[.1,.1,.1]);
  return N}
 function maakSki(){
@@ -110,6 +140,19 @@ function maakSki(){
  N.buis([.3,.98,0],[.2,1.12,0],.04,.03,zw);N.buis([.16,1.13,-.36],[.16,1.13,.36],.02,.02,g);
  N.doos([-1.75,.18,0],[.35,.05,.42],[.75,.5,.05]);
  return N}
+function maakHeli(){
+ const N=new Net(),r=[.62,.05,.03],w=[.8,.8,.78],z=[.02,.025,.03];
+ N.romp([[-1.9,.35,.5,1.5,2.4],[-1.2,.85,.1,2.1,2.8],[0,1.0,0,2.3,2.8],[1.3,.9,.05,2.0,2.5],[2.2,.5,.35,1.35,2.2],[2.6,.05,.6,1.0,2]],p=>p[0]>.75&&p[1]>.95?z:p[1]>.8&&p[1]<1.15?w:r);
+ N.buis([-1.6,1.35,0],[-6.4,1.9,0],.34,.12,r);N.doos([-6.3,2.35,0],[.35,.75,.05],w);N.doos([-6.0,1.9,0],[.25,.04,.8],r);N.buis([0,2.2,0],[0,2.95,0],.14,.1,z);
+ for(const s of[-1,1]){N.buis([-1.5,-.55,s*1.05],[1.9,-.55,s*1.05],.05,.05,z);for(const x of[-.8,1])N.buis([x,.2,s*.7],[x,-.55,s*1.05],.04,.04,z)}
+ return N}
+function maakRotor(){const N=new Net();for(const a of[0,Math.PI/2])N.doos([0,0,0],[5.2,.03,.16],[.03,.03,.035],a);return N}
+function maakMeeuw(){const N=new Net();N.romp([[-.34,.01,-.01,.03,2],[-.15,.06,-.05,.06,2],[.1,.065,-.05,.07,2],[.27,.035,0,.08,2],[.36,.004,.03,.05,2]],p=>p[0]>.3?[.7,.4,.05]:[.85,.86,.87]);
+ for(const s of[-1,1])N.rooster(8,3,(u,v)=>{const c=.10*(1-u*.75);return[.08-u*u*.16-(v-.5)*2*c,.03+.34*Math.sin(u*1.7)*u,s*(.04+u*.68)]},p=>Math.abs(p[2])>.6?[.05,.05,.06]:[.62,.65,.68]);return N}
+function maakBoot(){const N=new Net(),w=[.82,.83,.82],b=[.03,.10,.20];
+ N.romp([[-6,1.7,-.5,1.3,5],[-5.6,1.9,-.7,1.35,5],[0,2.0,-.8,1.5,4],[4,1.4,-.6,1.9,3],[6.6,.2,.6,2.3,2],[7,.03,1.4,2.35,2]],p=>p[1]<.35?b:w);
+ N.doos([-1.2,2.5,0],[2,1.1,1.35],w);N.doos([-1.1,2.8,0],[2.06,.38,1.4],[.03,.04,.05]);N.doos([-1.4,3.68,0],[2.5,.08,1.6],w);N.buis([-2,3.7,0],[-2,6,0],.05,.03,w);
+ const R=rng(6);for(let k=0;k<8;k++){const x=k<5?-5.2+R()*1.8:2+R()*2,z=(R()-.5)*2.4,y=k<5?1.35:1.75;N.buis([x,y,z],[x,y+1.35,z],.2,.24,[R()*.7,R()*.4,R()*.6]);N.buis([x,y+1.4,z],[x,y+1.7,z],.11,.1,[.42,.24,.15])}return N}
 // ruis voor landschap
 const lr=(()=>{const h=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};const n=(x,y)=>{const i=Math.floor(x),j=Math.floor(y);let f=x-i,g=y-j;f=f*f*(3-2*f);g=g*g*(3-2*g);return lerp(lerp(h(i,j),h(i+1,j),f),lerp(h(i,j+1),h(i+1,j+1),f),g)};
  return{n,rug:(x,y,o=6)=>{let a=.5,s=0,w=1;for(let k=0;k<o;k++){const v=(1-Math.abs(2*n(x,y)-1))**2;s+=v*a*w;w=clamp(v*1.6);x=x*2.03+5.1;y=y*2.03+1.7;a*=.5}return s},fbm:(x,y,o=5)=>{let a=.5,s=0;for(let k=0;k<o;k++){s+=n(x,y)*a;x=x*2.03+3;y=y*2.03+7;a*=.5}return s}}})();
@@ -166,9 +209,10 @@ function houding(b,s){ // s: hurk 0..1, buig, draai, leun, armen, tube, tijd, gr
  let hr=V.add(J.schR,V.add(V.mul(f,.40),V.add(V.mul(up,-.24+a*.13+wig),V.mul(zijde,.20-.10*a))));
  let hl=V.add(J.schL,V.add(V.mul(f,-.40),V.add(V.mul(up,-.13+a*.19+w2),V.mul(zijde,.10+.16*a))));
  if(s.tube>0){hr=V.mix(hr,V.add(J.schR,V.add(V.mul(f,.42),V.add(V.mul(up,-.16),V.mul(zijde,.16)))),s.tube);hl=V.mix(hl,V.add(J.schL,V.add(V.mul(f,-.16),V.add(V.mul(up,.05),V.mul(zijde,.42)))),s.tube)}
+ if(s.juich>0){const z=.05*Math.sin(s.tijd*7);hr=V.mix(hr,V.add(J.schR,V.add(V.mul(up,.47+z),V.add(V.mul(sr,.16),V.mul(f,.05)))),s.juich);hl=V.mix(hl,V.add(J.schL,V.add(V.mul(up,.46-z),V.add(V.mul(sr,-.18),V.mul(kijkR,.05)))),s.juich)}
  if(s.grab>0)hr=V.mix(hr,at(.12,.06,-.23),s.grab);
  [J.knR,J.enR]=ik(J.heR,J.enR,LB,LO,V.add(V.mul(vr,1),V.mul(f,.35)));
- [J.knL,J.enL]=ik(J.heL,J.enL,LB,LO,V.add(V.mul(vl,1),V.mul(f,.25)));
+ [J.knL,J.enL]=ik(J.heL,J.enL,LB,LO,V.add(V.mul(vl,1),V.mul(f,.75)));
  [J.elR,J.haR]=ik(J.schR,hr,LA,LV,V.add(V.mul(up,-1),V.add(V.mul(sr,.5),V.mul(bv,-.4))));
  [J.elL,J.haL]=ik(J.schL,hl,LA,LV,V.add(V.mul(up,-1),V.add(V.mul(sr,-.5),V.mul(bv,-.4))));
  return J}

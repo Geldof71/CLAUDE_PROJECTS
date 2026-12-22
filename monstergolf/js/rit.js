@@ -4,16 +4,16 @@
 const GR=9.81;
 class Rit{
  constructor(plek,opties={}){
-  this.pl=plek;this.auto=!!opties.auto;this.t=0;this.mode='tow';this.x=0;this.i=6.1;this.psi=.5;this.s=15;this.stab=1;this.score=0;
+  this.pl=plek;this.auto=!!opties.auto;this.b=opties.board||BOARDS[0];this.maxMult=1;this.focus=.5;this.t=0;this.mode='tow';this.x=0;this.i=6.1;this.psi=.5;this.s=15;this.stab=1;this.score=0;
   this.mult=1;this.multT=0;this.tube=0;this.tubeTot=0;this.tubeMax=0;this.diep=0;this.tricks=[];this.pop=[];this.stuur=0;this.turn=null;this.dpsi=0;
   this.hv=0;this.hp=0;this.schok=0;this.kr=0;this.v=[14,0,0];this.spin=0;this.top=0;this.einde=null;this.uit=0;this.spit=0;this.spitT=rnd(3,6);this.grab=0;this.hurk=.35;this.buig=0;this.leun=0;this.draai=.7;this.gew=0;
   this.lucht=0;this.plons=0;this.amp=.9;this.qmax=99;this.pomp=0;this.J=null;this.rd=null;this.seed=rnd(100);this.wtijd=0;this.skiT=0;this.fase=0;this.vel=[14,0,0];this.n=[0,1,0];this.f=[1,0,0];this.op=[0,1,0];
   Golf.H=plek.H;Golf.Wc=.93*Math.sqrt(GR*plek.H);Golf.chop=plek.chop*Math.min(1.8,plek.H/12);Golf.t=0;Golf.amp=this.amp;Golf.qmax=99;
-  this.lengte=640;this.k=.0118*Math.pow(12/plek.H,.55);this.xb=-6.5*plek.H;this.sync();this.plaats(Golf.op(this.x,this.i),0);this.pose(1/60)}
+  this.lengte=640;this.k=.0118*Math.pow(12/plek.H,.55)*this.b.k;this.xb=-6.5*plek.H;this.sync();this.plaats(Golf.op(this.x,this.i),0);this.pose(1/60)}
  sync(){Golf.t=this.t;Golf.xb=this.xb;Golf.amp=this.amp;Golf.qmax=this.qmax}
  meld(naam,pt,groot=false){this.pop.push({naam,pt:Math.round(pt),groot,t:this.t})}
  punten(p){this.score+=p*this.mult}
- trick(naam,p,groot){const pt=p*this.mult;this.score+=pt;this.tricks.push({naam,pt:Math.round(pt)});this.meld(naam,pt,groot);this.mult=Math.min(5,this.mult+.5);this.multT=6}
+ trick(naam,p,groot){const pt=p*this.mult;this.score+=pt;this.tricks.push({naam,pt:Math.round(pt)});this.meld(naam,pt,groot);this.mult=Math.min(5,this.mult+.5);this.maxMult=Math.max(this.maxMult,this.mult);this.multT=6;this.focus=Math.min(1,this.focus+(groot?.28:.14))}
  val(reden){if(this.mode==='val'||this.mode==='klaar')return;this.mode='val';this.einde={soort:'val',reden};this.wtijd=0;this.plons=1;this.rd=new Ragdoll(this.J,this.vel);this.rdb={o:this.o.slice(),v:V.add(this.vel,[rnd(-2,2),6,2]),f:this.f.slice(),n:this.n.slice(),w:V.norm([rnd(-1,1),rnd(-1,1),rnd(-1,1)])}}
  klaar(soort,reden){if(this.mode==='klaar'||this.mode==='val')return;this.mode='klaar';this.einde={soort,reden};this.uit=0}
  // eenvoudige automatische surfer voor het menu en de tests
@@ -42,7 +42,7 @@ class Rit{
   const e1=V.norm(g.Px),e2=V.cross(e1,g.n);this.f=V.norm(V.add(V.mul(e1,Math.cos(this.psi)),V.mul(e2,Math.sin(this.psi))));this.nw=g.n;this.p=g.p;this.q=g.q;this.F=g.F}
  stapRit(dt,inp){
   const H=this.pl.H,g=Golf.op(this.x,this.i),e1=V.norm(g.Px),e2=V.cross(e1,g.n);
-  const hurk=inp.a?1:0,wend=(2.5-.7*hurk)*clamp(this.s/13,.55,1.15);
+  const hurk=inp.a?1:0,wend=this.b.wend*(2.5-.7*hurk)*clamp(this.s/13,.55,1.15);
   const trim=Math.asin(clamp(g.W/Math.max(this.s,2),-.97,.97));
   let dp=this.stuur*wend;if(Math.abs(inp.x)<.08)dp+=clamp(wrap(trim-this.psi),-1.2,1.2)*2.1;
   this.dpsi=damp(this.dpsi,dp,14,dt);this.psi=wrap(this.psi+this.dpsi*dt);
@@ -60,7 +60,7 @@ class Rit{
   const q=g2.q,tip=Golf.punt(this.x,9),hoofd=V.mad(this.p,g2.n,1.2);
   // ---- tube
   const inTube=q>.45&&q<3.4&&this.i<7.8&&this.p[2]<tip[2]-.6&&tip[1]<this.p[1]+H*.5;
-  if(inTube){this.tube+=dt;this.tubeTot+=dt;this.diep=clamp((q-.4)/2);this.punten(dt*(130+320*this.diep));this.multT=Math.max(this.multT,2);verlies+=(this.diep*.05+Math.max(0,this.tube-3)*.03)*(hurk?.4:1);
+  if(inTube){this.tube+=dt;this.focus=Math.min(1,this.focus+dt*.07);this.tubeTot+=dt;this.diep=clamp((q-.4)/2);this.punten(dt*(130+320*this.diep));this.multT=Math.max(this.multT,2);verlies+=(this.diep*.05+Math.max(0,this.tube-3)*.03)*(hurk?.4:1);
    if((this.spitT-=dt)<0){this.spit=1;this.spitT=rnd(4,8);this.s+=3.5}}
   else if(this.tube>0){this.uitT=(this.uitT||0)+dt;if(this.uitT>.35){if(this.tube>.7){this.tubeMax=Math.max(this.tubeMax,this.tube);this.trick('Tube '+this.tube.toFixed(1).replace('.',',')+' s',250+this.tube*220,true)}this.tube=0;this.uitT=0}}
   if(inTube)this.uitT=0;else this.diep=Math.max(0,this.diep-dt*2);
@@ -73,7 +73,7 @@ class Rit{
   if(this.i<3.1&&Math.sin(this.psi)>.93&&this.s>19)verlies+=.8;
   if(Math.abs(this.dpsi)>2.2&&this.s>20)verlies+=.10;
   verlies+=this.pomp*.02;
-  this.stab=clamp(this.stab+(verlies>0.03?-verlies*(.8+.1*this.pl.moeilijk):(.16+.10*hurk))*dt);
+  this.stab=clamp(this.stab+(verlies>0.03?-verlies*this.b.bal*(.8+.1*this.pl.moeilijk):(.16+.10*hurk))*dt);
   if(this.auto)this.stab=Math.max(this.stab,.3);
   const ld=Math.hypot(hoofd[2]-tip[2],(hoofd[1]-tip[1]));
   if(q>-.05&&q<1.35&&ld<1.05+H*.018&&this.i<8)return this.val('De lip kwam recht op je neer.');
@@ -84,7 +84,7 @@ class Rit{
   if(this.i>11&&q<=-1.15){if(this.t>12)this.trick('Kick out',200,true);return this.klaar('uit','Je bent netjes over de schouder uitgestapt.')}
   if(inp.ap&&this.i>5.1&&this.vel[1]>-2&&!inTube)this.spring();
  }
- spring(){this.mode='lucht';this.lucht=0;this.spin=0;this.vel=[this.vel[0]*.98,Math.max(0,this.vel[1])*.45+6.4+this.pl.H*.05,3.1];this.pa=this.p.slice();this.spinV=0}
+ spring(){this.mode='lucht';this.lucht=0;this.spin=0;this.vel=[this.vel[0]*.98,Math.max(0,this.vel[1])*.45+(6.4+this.pl.H*.05)*this.b.sprong,3.1];this.pa=this.p.slice();this.spinV=0}
  stapLucht(dt,inp){
   this.lucht+=dt;this.vel[1]-=GR*dt;this.pa=V.mad(this.pa,this.vel,dt);this.x=this.pa[0];this.spinV=damp(this.spinV,inp.x*7.2,8,dt);this.spin+=this.spinV*dt;this.grab=damp(this.grab,inp.a?1:0,10,dt);
   const a=Golf.afstand(this.pa),nn=V.norm(V.mix(this.nw,[0,1,.25],Math.min(1,dt*3)));this.nw=nn;
@@ -126,7 +126,7 @@ class Rit{
   let op=V.norm(V.mix(n0,[0,1,0],lucht?.15:.42));op=V.rot(op,this.f,this.leun*.95+wiebel);this.op=op;
   const zak=lucht?0:.02;this.o=V.mad(this.p,n0,.05-zak);
   if(!lucht&&this.pomp>.05)this.o=V.mad(this.o,this.f,0);
-  this.J=houding({o:this.o,f:this.f,n:this.n,r:this.r,op},{hurk:this.hurk,buig:this.buig,draai:this.draai,gewicht:this.gew,armen:clamp(.45+Math.abs(this.leun)*.5+(1-this.stab)*.9+(lucht?.7:0)+.25*Math.sin(this.t*1.3),0,1.7),tube:inT,grab:lucht?this.grab:0,tijd:this.t,kijkZ:clamp(-this.dpsi*.3,-.8,.8),kijkY:inT*.1});
+  this.J=houding({o:this.o,f:this.f,n:this.n,r:this.r,op},{hurk:this.hurk,buig:this.buig,draai:this.draai,gewicht:this.gew,armen:clamp(.45+Math.abs(this.leun)*.5+(1-this.stab)*.9+(lucht?.7:0)+.25*Math.sin(this.t*1.3),0,1.7),juich:this.mode==='klaar'?sstep(.2,.9,this.uit):0,tube:inT,grab:lucht?this.grab:0,tijd:this.t,kijkZ:clamp(-this.dpsi*.3,-.8,.8),kijkY:inT*.1});
   if(this.mode==='tow')this.touwHand=true}
  stapVal(dt){this.wtijd+=dt;const W=Golf.Wc;
   this.rd.stap(dt,(p,v)=>{const a=Golf.afstand(p),q=Golf.q(p[0]);if(a.d>0.05)return[0,-GR,0];

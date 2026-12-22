@@ -8,13 +8,13 @@ const Geluid={aan:true,muziek:true,
   const ir=c.createBuffer(2,c.sampleRate*1.6,c.sampleRate);for(let k=0;k<2;k++){const d=ir.getChannelData(k);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
   this.rv=c.createConvolver();this.rv.buffer=ir;this.rg=c.createGain();this.rg.gain.value=.08;this.rv.connect(this.rg).connect(this.uit);
   const laag=(b,type,f,q)=>{const s=c.createBufferSource(),g=c.createGain(),fl=c.createBiquadFilter();s.buffer=b;s.loop=true;s.playbackRate.value=rnd(.9,1.1);fl.type=type;fl.frequency.value=f;fl.Q.value=q;g.gain.value=0;s.connect(fl).connect(g).connect(this.uit);g.connect(this.rv);s.start();return{g,f:fl}};
-  this.L={dreun:laag(bruin,'lowpass',110,.6),brul:laag(bruin,'bandpass',420,.4),ruis:laag(wit,'bandpass',1700,.35),glij:laag(wit,'bandpass',3600,.8),wind:laag(wit,'bandpass',620,2.2),ski:laag(bruin,'bandpass',210,5)};
+  this.L={dreun:laag(bruin,'lowpass',110,.6),brul:laag(bruin,'bandpass',420,.4),ruis:laag(wit,'bandpass',1700,.35),glij:laag(wit,'bandpass',3600,.8),wind:laag(wit,'bandpass',620,2.2),ski:laag(bruin,'bandpass',210,5),heli:laag(bruin,'bandpass',95,1.4)};{const o=c.createOscillator(),g=c.createGain();this.hg=c.createGain();o.type='sawtooth';o.frequency.value=11;g.gain.value=.5;this.hg.gain.value=.5;this.L.heli.g.disconnect();this.L.heli.g.connect(this.hg).connect(this.uit);o.connect(g).connect(this.hg.gain);o.start()}
   this.mg=c.createGain();this.mg.gain.value=.0;this.mg.connect(this.uit);this.mg.connect(this.rv);this.mt=c.currentTime+.1;this.ms=0},
  zet(p,v,t=.12){p.setTargetAtTime(v,this.c.currentTime,t)},
  stap(F,sp){if(!this.c)return;const c=this.c,L=this.L,q=F.q===undefined?-3:F.q,dicht=sstep(-3.5,.6,q),hs=sp.H/14,d=sp.duik,z=this.zet.bind(this);
   z(L.dreun.g.gain,(.35+1.1*dicht)*hs);z(L.brul.g.gain,(.12+1.0*dicht)*hs);z(L.ruis.g.gain,.012+.05*dicht);z(L.glij.g.gain,F.nat?clamp(F.s/26)**2*.10+Math.min(.13,Math.abs(F.dpsi)*F.s*.0026):0,.05);z(L.glij.f.frequency,2500+F.s*90);
   z(L.wind.g.gain,.018+.0022*F.s);z(L.wind.f.frequency,420+F.s*24);z(L.ski.g.gain,F.ski&&F.ski.v>3?clamp(1-F.ski.d/70)*.9:0);z(L.ski.f.frequency,170+(F.ski?F.ski.v*5:0));
-  z(this.lp.frequency,d>.3?260:sp.tube>.1?5200:18000,.09);z(this.rg.gain,sp.tube>.1?.55:.07,.25);z(this.mg.gain,this.muziek?(d>.3?.05:sp.menu?.16:.24):0,.4);this.maat(sp,dicht)},
+  z(L.heli.g.gain,sp.menu?.05:.16);z(this.lp.frequency,d>.3?260:sp.traag<.8?900:sp.tube>.1?5200:18000,.09);z(this.rg.gain,sp.tube>.1?.55:.07,.25);z(this.mg.gain,this.muziek?(d>.3?.05:sp.menu?.16:.24):0,.4);this.maat(sp,dicht)},
  // rustige slagwerkpartij die meegroeit met het gevaar
  maat(sp,span){const c=this.c,st=60/86/4;if(this.mt<c.currentTime-.5)this.mt=c.currentTime+.05;while(this.mt<c.currentTime+.18){const k=this.ms++%32,t=this.mt,i=sp.menu?.2:span;
    if([0,6,10,16,22,26].includes(k)&&(i>.15||k%16===0))this.trom(t,k%16===0?52:66,k%16===0?1:.55);if(i>.45&&[3,8,13,19,24,28,30].includes(k))this.trom(t,k%2?118:96,.32*i);if(i>.7&&k%2===0)this.tik(t,.05+.05*(k%8===4));
