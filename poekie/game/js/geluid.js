@@ -70,6 +70,11 @@ export const fxs = {
   tjilp: k => { for (let i = 0; i < 4; i++) toon(2600 + Math.random() * 1500, 3400 + Math.random() * 1200, .06, .035 * k, 'sine', i * .075 + Math.random() * .03); },
   piep: () => { toon(3800, 4600, .07, .03); toon(4400, 3600, .08, .025, 'sine', .09); },
   boing: v => { toon(90 + v * 9, 210 + v * 26, .22, .16); ruis(.08, 240, .8, .1, 'lowpass'); },
+  kwak: k => { for (let i = 0; i < 3; i++) { toon(520 - i * 30, 330, .11, .06 * k, 'sawtooth', i * .15); toon(1250 - i * 60, 800, .1, .02 * k, 'square', i * .15); } },
+  kra: (k = 1) => { for (let i = 0; i < 2; i++) { toon(430, 280, .2, .05 * k, 'sawtooth', i * .28); toon(445, 300, .2, .04 * k, 'square', i * .28); } },
+  meeuw: () => { for (let i = 0; i < 3; i++) toon(1150 - i * 70, 760, .24, .012, 'sawtooth', i * .3); },
+  dingdong: () => { toon(660, 655, .7, .14, 'triangle'); toon(1320, 1310, .4, .04); toon(523, 520, 1, .14, 'triangle', .42); toon(1046, 1040, .5, .04, 'sine', .42); },
+  blad: () => { ruis(.5, 3200, .6, .2); ruis(.3, 1500, .8, .14); },
   schaats: () => ruis(.22, 3800, 1.4, .03),
   val: () => { ruis(.7, 300, .5, .5, 'lowpass'); for (let i = 0; i < 9; i++) toon(1500 + Math.random() * 1800, 1200, .2, .04, 'sine', .1 + i * .07); },
 };

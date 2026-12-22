@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../lib/GLTFLoader.js';
 import { laadBlokken, losBlok } from './fysica.js';
 
+export const uitzicht = {};   // wat je door de ramen ziet, krijgt later dezelfde lucht als buiten
 export const scene = new THREE.Scene();
 export const wereld = { env: null, licht: null, tik: [] };
 const R = (a, b) => a + Math.random() * (b - a);
@@ -92,8 +93,8 @@ function buiten() {
     const s = g.createLinearGradient(0, 185, 0, h); s.addColorStop(0, '#8f9fc4'); s.addColorStop(1, '#c9d5ee'); g.fillStyle = s; g.fillRect(0, 188, w, h);
   });
   lucht.wrapS = THREE.RepeatWrapping; lucht.repeat.x = 2;
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 12, 48, 1, true), new THREE.MeshBasicMaterial({ map: lucht, side: THREE.BackSide })); m.position.set(6, 2.6, -2); scene.add(m);
-  const maan = gloed(20.5, 7, -7, 2.4, 0xbfd0ff); maan.material.map = gloedTex;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 12, 48, 1, true), new THREE.MeshBasicMaterial({ map: lucht, side: THREE.BackSide })); m.position.set(6, 2.6, -2); scene.add(m); uitzicht.m = m;
+  const maan = gloed(20.5, 7, -7, 2.4, 0xbfd0ff); maan.material.map = gloedTex; uitzicht.maan = maan;
   const sneeuwgrond = new THREE.Mesh(new THREE.RingGeometry(3, 17, 40), new THREE.MeshBasicMaterial({ color: 0x8b9cc4 })); sneeuwgrond.rotation.x = -Math.PI / 2; sneeuwgrond.position.set(6, -.35, -2);
   const vorm = new THREE.Shape([[-13, -15], [23, -15], [23, 15], [-13, 15]].map(p => new THREE.Vector2(...p)));
   vorm.holes.push(new THREE.Path([[-.4, 2.45], [10.2, 2.45], [11.2, 1.2], [11.2, -1.2], [10.2, -1.7], [10.2, -6.95], [-.4, -6.95]].map(p => new THREE.Vector2(...p))));

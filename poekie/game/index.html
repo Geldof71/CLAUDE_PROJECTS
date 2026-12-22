@@ -22,20 +22,16 @@
   </div>
 </div>
 <div id="hud">
-  <section id="kaart"><b></b><p></p><meter min="0" value="0" hidden></meter><span></span></section>
+  <div id="punten" aria-hidden="true"></div>
   <div id="rechts"><div id="vissen" title="Gouden visjes"><svg viewBox="0 0 24 24"><path d="M21 12c-3-5-9-6-13-1L3 7v10l5-4c4 5 10 4 13-1z"/></svg><span id="visn">0/12</span></div><button id="menuknop" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" class="lijn"/></svg></button></div>
-  <div id="gekbalk"><span>Gekte</span><i></i><kbd>R</kbd></div>
-  <button id="doe" data-knop="doe"><kbd>E</kbd><span></span></button>
-  <div id="meld" role="status"></div>
-  <div id="app" role="status"><b>Het personeel</b><p></p></div>
-  <div id="bedel"><div id="bedeln"></div><div id="bedelbaan"><div id="bedelvak"></div><div id="bedelh">♥</div></div><p id="bedelt"></p></div>
-  <div id="toetsen"><span><kbd>W A S D</kbd> lopen</span><span><kbd>Shift</kbd> rennen</span><span><kbd>Spatie</kbd> springen</span><span><kbd>F</kbd> of klik: tik</span><span><kbd>C</kbd> sluipen</span><span><kbd>Q</kbd> <em id="miauwt">Miauw</em></span><span><kbd>M</kbd> menu</span></div>
-  <div id="pin"><i></i><span></span></div>
+  <div id="gekbalk"><kbd>R</kbd></div>
+  <button id="doe" data-knop="doe"><i></i></button>
+    <div id="bedel"><div id="bedeln"></div><div id="bedelbaan"><div id="bedelvak"></div><div id="bedelh">♥</div></div></div>
+  <div id="pin"><i></i></div>
 </div>
 <main id="titel">
   <h1>Poekie</h1>
   <p class="onder">Baas in huis</p>
-  <p class="intro">Het personeel is een avondje weg. De boom staat, de vazen staan, de bank is nieuw. Dat kan beter.</p>
   <button id="speel" disabled>Even wakker worden</button>
   <div id="laad"><i></i></div>
 </main>
@@ -44,6 +40,7 @@
   <p id="stand"></p>
   <h3>Opdrachten</h3><div id="lijst"></div>
   <h3>Kledingkast</h3><div id="kast"></div>
+  <h3 class="pc">Besturing</h3><p class="pc hulp"><kbd>W A S D</kbd> lopen <kbd>Shift</kbd> rennen <kbd>Spatie</kbd> springen <kbd>E</kbd> of klik: doen <kbd>C</kbd> sluipen <kbd>Q</kbd> miauwen</p>
   <h3>Instellingen</h3>
   <div class="rij"><button id="muz">Muziek <span></span></button><button id="eff">Geluid <span></span></button><button id="opnieuw">Opnieuw beginnen</button></div>
   <p class="bron">De buurt is gemaakt met open data: gebouwen uit de 3DBAG (tudelft3d en 3DGI, CC BY 4.0), kaart uit de BAG en BGT, hoogtes uit het AHN.</p>
