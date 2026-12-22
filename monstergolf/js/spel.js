@@ -118,7 +118,7 @@ function hudStap(F,r,dt){hud.sc=damp(hud.sc,r.score,8,dt);zetT('punten',nl(hud.s
 let vorig=0,traag=0,telt=0,som=0;
 function lus(nu){requestAnimationFrame(lus);const dt=Math.min(.05,Math.max(.001,(nu-vorig)/1000));
  // resolutie past zich aan de grafische kaart aan
- const ruw=nu-vorig;vorig=nu;if(sp.scherm!=='laden'&&!document.hidden&&ruw<1500&&!sp.vastSchaal){som+=ruw;if(++telt>=45||som>2000&&telt>=5){const g=som/telt;telt=som=0;if(g>23&&Beeld.schaal>.5)Beeld.schaal=Math.max(.5,Beeld.schaal*.86);if(g>30&&FX.dicht>.4)FX.dicht*=.8}}
+ const ruw=nu-vorig;vorig=nu;if(sp.scherm!=='laden'&&!document.hidden&&!sp.vastSchaal){som+=Math.min(ruw,400);if(++telt>=45||som>1100&&telt>=4){const g=som/telt;telt=som=0;if(g>23&&Beeld.schaal>.5)Beeld.schaal=Math.max(.5,Beeld.schaal*.86);if(g>30&&FX.dicht>.4)FX.dicht*=.8}}
  if(sp.scherm!=='laden')stap(dt)}
 function stap(dt){
  sp.fade=damp(sp.fade,sp.fadeDoel,9,dt);let F,film,doe=dt;
