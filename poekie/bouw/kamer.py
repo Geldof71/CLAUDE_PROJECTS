@@ -326,7 +326,7 @@ for v in bm.verts:
     v.co=Vector((x,y,z))
 bm.normal_update()
 if sum(f.normal.y for f in bm.faces)<0: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
-B.voeg(bm,'plaid',glad=True); col(7.6,.45,-3.93,8.72,.497,-2.98,'zacht')
+B.voeg(bm,'plaid',glad=True); col(7.6,.45,-3.93,8.72,.497,-2.98,'bank')
 # salontafel, kleed
 box(6.35,.0,-5.35,8.6,.022,-3.35,'kleed',bev=.01)
 for i in range(26):

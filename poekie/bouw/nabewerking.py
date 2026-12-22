@@ -14,6 +14,14 @@ for n in ('schil', 'meubels'):
     a = np.load(f'{W}/lm_{n}.npy'); data[n] = a
     g = a@np.array([.35, .5, .15]); a = g[..., None]+(a-g[..., None])*.5; data[n] = a   # witbalans: ogen wennen aan warm licht
     s = float(np.percentile(a.max(2), 99.6)); info[n] = round(s, 4)
+    # lege punten rond elk vlak opvullen met de buren, anders zie je zwarte naden
+    vol = a.max(2) > .004; bin_ = vol.copy()
+    for d in ((0,1),(0,-1),(1,0),(-1,0)): bin_ &= np.roll(vol, d, (0, 1))   # randpunt zelf is ook onbetrouwbaar
+    a = a*bin_[..., None]; vol = bin_
+    for _ in range(12):
+        som, n_ = np.zeros_like(a), np.zeros(vol.shape, np.float32)
+        for d in ((0,1),(0,-1),(1,0),(-1,0),(1,1),(1,-1),(-1,1),(-1,-1)): m_ = np.roll(vol, d, (0, 1)); som += np.roll(a, d, (0, 1))*m_[..., None]; n_ += m_
+        nieuw = ~vol & (n_ > 0); a[nieuw] = som[nieuw]/n_[nieuw][:, None]; vol |= nieuw
     md = np.median(np.stack([np.roll(a, (y, x), (0, 1)) for y in (-1, 0, 1) for x in (-1, 0, 1)]), 0); lk = a.max(2) > md.max(2)*1.35+.01; a = np.where(lk[..., None], md, a)   # losse lichtspikkels weg
     e = enc(np.clip(a/s, 0, 1)).astype(np.float32)
     for st in (1, 2, 4): e = zeef(e, st)   # korrel weg, schaduwranden blijven
