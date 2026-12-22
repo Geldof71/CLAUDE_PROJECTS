@@ -19,7 +19,7 @@ const bewaar = () => { try { localStorage.setItem('poekie1', JSON.stringify(S));
 
 // ---------- tekenen
 const renderer = new THREE.WebGLRenderer({ canvas: $('#beeld'), antialias: true, stencil: true, powerPreference: 'high-performance' });
-renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.9;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.9;
 const camera = new THREE.PerspectiveCamera(56, 1, .03, 60);
 let schaal = Math.min(devicePixelRatio || 1, mobiel ? 1.6 : 2);
 function maat() { renderer.setPixelRatio(schaal); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -130,7 +130,7 @@ function doorLuik(uit) {
   const van = uit ? LUIK.binnen : LUIK.buiten, r = uit ? 1 : -1; doeActie({ houding: 'sluip', yaw: uit ? 0 : PI, plek: { x: LUIK.x, z: van + r * .2 }, duur: .75, vast: true, stap: (dt, t) => { zwartV = Math.min(1, Math.max(0, (t - .3) / .35)); }, klaar: () => zetWereld(uit) }); fxs.tik(.8);
 }
 function zetWereld(uit) {
-  zetBuiten(uit, camera); const z = uit ? LUIK.buiten + .1 : LUIK.binnen - .15; P.pos.set(LUIK.x, uit ? veld.hoog(LUIK.x, z) : 0, z); P.vel.set(0, 0, 0); P.yaw = cam.yaw = uit ? 0 : PI; P.opGrond = true; P.blok = null; P.doelRand = null; P.zoekT = 0; cam.pitch = .3; cam.kijk.copy(P.pos).y += .26; cam.afstNu = .5; fxs.tik(.5);
+  zetBuiten(uit, camera); renderer.shadowMap.needsUpdate = uit; const z = uit ? LUIK.buiten + .1 : LUIK.binnen - .15; P.pos.set(LUIK.x, uit ? veld.hoog(LUIK.x, z) : 0, z); P.vel.set(0, 0, 0); P.yaw = cam.yaw = uit ? 0 : PI; P.opGrond = true; P.blok = null; P.doelRand = null; P.zoekT = 0; cam.pitch = .3; cam.kijk.copy(P.pos).y += .26; cam.afstNu = .5; fxs.tik(.5);
   if (rooie.staat !== 'weg') { rooie.staat = 'weg'; rooie.t = 20; rooie.kat.zichtbaar(false); } if (uit && !S.buitenGezien) { S.buitenGezien = true; bewaar(); setTimeout(() => app('Poekie is naar buiten. Hij komt vanzelf terug als hij honger heeft.'), 2600); }
 }
 function ander() { P.kat.tikMet(); fxs.tik(1); volgendNummer(); S.muziek = true; meld('Poekie kiest de muziek', ''); }
@@ -215,7 +215,7 @@ $('#speel').onclick = begin;
 let gedaan = 0; const totaal = 14, stapL = () => { gedaan++; $('#laad i').style.width = Math.min(100, gedaan / totaal * 100) + '%'; };
 (async () => {
   try {
-    await Promise.all([laadWereld(stapL), laadKat(stapL), haalGeluid(stapL)]); maakSpullen(); maakScherven(); maakExtra(); maakVis(); P.pos.set(8.15, .485, -3.45); P.yaw = 1.9; P.kat = new Kat(scene, { lagen: LAGEN }); P.kat.draag(S.draag); P.kat.p = { ...P.kat.p }; P.kat.opPoot = (q, x, z) => afdruk(P.kat, x, z); maakBuiten(); rooie.kat = new Kat(scene, { lagen: Math.round(LAGEN * .7), kleur: 0xd9782f, mix: .92, schaal: 1.04, stil: true }); rooie.kat.zichtbaar(false);
+    await Promise.all([laadWereld(stapL), laadKat(stapL), haalGeluid(stapL)]); maakSpullen(); maakScherven(); maakExtra(); maakVis(); P.pos.set(8.15, .485, -3.45); P.yaw = 1.9; P.kat = new Kat(scene, { lagen: LAGEN }); P.kat.draag(S.draag); P.kat.p = { ...P.kat.p }; P.kat.opPoot = (q, x, z) => afdruk(P.kat, x, z); await maakBuiten(); rooie.kat = new Kat(scene, { lagen: Math.round(LAGEN * .7), kleur: 0xd9782f, mix: .92, schaal: 1.04, stil: true }); rooie.kat.zichtbaar(false);
     maakSpiegeling(renderer); for (const s of [P.kat.groep, P.kat.mesh, P.kat.vlekG, P.kat.sil, ...zweef]) if (s) overal(s); stapL(); modus = 'titel'; for (let i = 0; i < 40; i++) stap(.03); renderer.compile(scene, camera); $('#speel').disabled = false; $('#speel').textContent = S.gespeeld ? 'Verder spelen' : 'Spelen'; $('#laad').classList.add('weg'); document.body.classList.add('klaar'); requestAnimationFrame(lus);
   } catch (e) { console.error(e); $('#speel').textContent = 'Laden mislukt, ververs de pagina'; }
 })();

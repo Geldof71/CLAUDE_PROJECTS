@@ -1,7 +1,8 @@
 // Buiten: de tuin en de straat. Sneeuw, pootafdrukken en alles wat alleen buiten bestaat. Staat in tekenlaag 1, binnen is laag 0.
 import * as THREE from 'three';
 import { scene, wereld, doek } from './wereld.js';
-import { veld, wissel, laadBlokken } from './fysica.js';
+import { veld, wissel, blokken } from './fysica.js';
+import { maakTuin, blok, lampen } from './tuin.js';
 
 const R = (a, b) => a + Math.random() * (b - a);
 export const LUIK = { x: 1.75, binnen: 2.0, buiten: 3.05 };
@@ -31,9 +32,9 @@ function maakSneeuw() {
 }
 // ---------- lucht, maanlicht en het licht op de vacht
 const LUCHT = new THREE.Color(0x1b2745), mist = new THREE.Fog(0x2b3a5e, 14, 70);
-export const lampen = []; // { x, y, z, kleur:[r,g,b], bereik } warme plekken waar Poekie oplicht
 function maakLucht() {
-  const h = new THREE.HemisphereLight(0x9db4e6, 0x6f7fa8, 1.5), m = new THREE.DirectionalLight(0xc4d4ff, 1.5); m.position.set(18, 24, 14); tuin.add(h, m, m.target);
+  const h = new THREE.HemisphereLight(0x9db4e6, 0x6f7fa8, 1.5), m = new THREE.DirectionalLight(0xc4d4ff, 1.5); m.position.set(12 + 24, 34, -2 + 20); m.target.position.set(12, 0, -2); m.castShadow = true; m.shadow.mapSize.set(2048, 2048); const c = m.shadow.camera; c.left = c.bottom = -34; c.right = c.top = 34; c.near = 1; c.far = 100; c.layers.set(1); m.shadow.normalBias = .06; tuin.add(h, m, m.target);
+  for (const l of lampen) if (l.echt) { const p = new THREE.PointLight(0xffb566, 14, 11, 1.6); p.position.set(...l.echt); tuin.add(p); }
   const binnen = wereld.licht; wereld.licht = (x, y, z, uit) => {
     if (!veld.buiten) return binnen(x, y, z, uit); uit.r = .3; uit.g = .36; uit.b = .5;
     for (const l of lampen) { const d = Math.hypot(x - l.x, y - l.y, z - l.z), k = Math.max(0, 1 - d / l.bereik) ** 2; uit.r += l.kleur[0] * k; uit.g += l.kleur[1] * k; uit.b += l.kleur[2] * k; } return uit;
@@ -42,12 +43,6 @@ function maakLucht() {
 export function zetBuiten(aan, camera) { // alles wat bij het wisselen van wereld hoort
   wissel(aan); camera.layers.set(aan ? 1 : 0); camera.far = aan ? 160 : 60; camera.updateProjectionMatrix(); scene.background = aan ? LUCHT : null; scene.fog = aan ? mist : null; tuin.userData.oog = camera.position;
 }
-// Voorlopige plaats achter het huis, tot de echte kaart erin zit.
-function maakPlaats() {
-  const w = new THREE.MeshLambertMaterial({ color: 0x7a4a3a }), s = new THREE.MeshLambertMaterial({ color: 0xdfe6f5 });
-  const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), s); g.position.set(5, 0, 10); tuin.add(g);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(11.6, 3, .3), w); m.position.set(5.3, 1.5, 2.6); tuin.add(m);
-  const l = new THREE.Mesh(new THREE.BoxGeometry(.3, .32, .03), new THREE.MeshBasicMaterial({ color: 0xffc987 })); l.position.set(LUIK.x, .2, 2.77); tuin.add(l); lampen.push({ x: LUIK.x, y: .3, z: 3, kleur: [.7, .42, .2], bereik: 2.2 });
-  veld.extra = [[-.5, 0, 2.45, 11.1, 3, 2.75, 'huis']]; veld.hoog = () => 0; veld.grens = [-8, 2.75, 18, 24];
+export async function maakBuiten() {
+  const g = await maakTuin(); veld.sneeuw = (x, z) => !veld.ijs(x, z); maakLucht(); tuin.add(g); maakAfdruk(); maakSneeuw(); inBuiten(tuin); scene.add(tuin); wissel(true); blokken.push(...blok); wissel(false);
 }
-export function maakBuiten() { veld.sneeuw ||= () => true; maakLucht(); maakPlaats(); maakAfdruk(); maakSneeuw(); inBuiten(tuin); scene.add(tuin); wissel(true); laadBlokken(veld.extra); wissel(false); }

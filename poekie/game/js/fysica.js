@@ -14,6 +14,7 @@ export const vloer = (x, z) => veld.buiten ? veld.hoog(x, z) : 0;
 export function klem(p, r = .12) {
   const g = veld.buiten ? veld.grens : [0, -6.7, 10.97, 2.2]; const x = p.x, z = p.z; p.x = Math.max(g[0] + r, Math.min(g[2] - r, p.x)); p.z = Math.max(g[1] + r, Math.min(g[3] - r, p.z)); return x !== p.x || z !== p.z;
 }
+export const hoogte = (k, x, z) => k.top ? k.top(x, z) : k.b[1];   // bovenkant van een blok, daken lopen schuin
 export const nabij = (x, z, r) => blokken.filter(k => k.aan !== false && x > k.a[0] - r && x < k.b[0] + r && z > k.a[2] - r && z < k.b[2] + r);
 
 export function laadBlokken(lijst) {
@@ -31,6 +32,7 @@ export function grond(x, z, r, maxY) {
   let y = vloer(x, z), blok = null;
   for (const k of blokken) {
     if (k.aan === false) continue;
+    if (k.top) { if (x > k.a[0] && x < k.b[0] && z > k.a[2] && z < k.b[2]) { const h = k.top(x, z); if (h > y && h <= maxY + .2) { y = h; blok = k; } } continue; }
     if (k.b[1] <= maxY && k.b[1] > y && x > k.a[0] - r && x < k.b[0] + r && z > k.a[2] - r && z < k.b[2] + r) { y = k.b[1]; blok = k; }
   }
   return { y, blok };
@@ -48,6 +50,7 @@ export function duw(p, r, y0, y1) {
   let raak = null;
   for (let i = 0; i < 2; i++) for (const k of blokken) {
     if (k.aan === false || k.b[1] <= y0 || k.a[1] >= y1) continue;
+    if (k.top && !(k.top(Math.max(k.a[0] + .02, Math.min(p.x, k.b[0] - .02)), Math.max(k.a[2] + .02, Math.min(p.z, k.b[2] - .02))) > y0 + .3)) continue;
     const cx = Math.max(k.a[0], Math.min(p.x, k.b[0])), cz = Math.max(k.a[2], Math.min(p.z, k.b[2]));
     let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
     if (d2 >= r * r) continue;
