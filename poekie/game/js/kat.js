@@ -45,7 +45,7 @@ function vachtMat(map, lagen, o) {
 //            hh    hs   bol  nek  kop  vz vy  az ay  staart basis, krul, dz
 const H = {
   staan:   { hh: 1,   hs: 1,   bol: 0,   nek: 0,   kop: 0,   vz: 0,   az: 0,   sb: .5, sk: .15, rol: 0 },
-  sluip:   { hh: .7,  hs: .56, bol: -.1, nek: .5,  kop: -.45, vz: .03, az: 0,  sb: -.35, sk: .05, rol: 0 },
+  sluip:   { hh: .84,  hs: .79, bol: -.1, nek: .5,  kop: -.45, vz: .03, az: 0,  sb: -.35, sk: .05, rol: 0 },
   zit:     { hh: .3,  hs: 1.04, bol: .35, nek: -.05, kop: .5, vz: -.02, az: .07, sb: -.95, sk: .1, rol: 0, sy: 1 },
   bedel:   { hh: .36, hs: 1.75, bol: .3, nek: -.1, kop: .85,  vz: .07, az: .06, sb: -.9, sk: .1, rol: 0, poot: 1 },
   lig:     { hh: .4,  hs: .44, bol: .22, nek: -.15, kop: .1, vz: .035, az: .06, sb: -.5, sk: .05, rol: 0, sy: 1.1, vouw: 1 },
@@ -181,7 +181,7 @@ export class Kat {
     const G0 = this.groep; G0.position.copy(s.pos); G0.rotation.y = s.yaw; this.kantel.rotation.x = L(this.kantel.rotation.x, s.helling || 0, 1 - Math.exp(-12 * dt)); this.kantel.position.y = Math.sin(p.rol) * .0;
     if (p.klim > .02) { this.kantel.position.set(0, .16 * p.klim, .0); } else this.kantel.position.set(0, 0, 0);
     G0.updateMatrixWorld(true); const V = this.vlekG; V.position.set(s.pos.x, s.grondY + .006, s.pos.z); V.rotation.y = s.yaw; const h = kl(1 - (s.pos.y - s.grondY) * .9, .25); this.vlek.material.opacity = .85 * h; V.scale.setScalar(this.schaal * L(1.25, 1, h)); this.vlekG.visible = p.klim < .5;
-    if (wereld.licht) { wereld.licht(s.pos.x, s.pos.y + .1, s.pos.z, this.lichtD); const m = .26; this.lichtD.r = Math.max(m, this.lichtD.r) * 1.5; this.lichtD.g = Math.max(m * .9, this.lichtD.g) * 1.55; this.lichtD.b = Math.max(m * .84, this.lichtD.b) * 1.62; this.licht.lerp(this.lichtD, 1 - Math.exp(-4 * dt)); const u = this.mat.uniforms.uLicht.value.copy(this.licht), h = Math.max(u.r, u.g, u.b), gr = u.r * .35 + u.g * .5 + u.b * .15; u.set(L(u.r, gr, .45), L(u.g, gr, .45), L(u.b, gr, .45) * 1.12).multiplyScalar(1.3 / (1 + .42 * h)); } // fel licht dempen: een Blauwe Rus blijft blauwgrijs
+    if (wereld.licht) { wereld.licht(s.pos.x, s.pos.y + .1, s.pos.z, this.lichtD); const m = .26; this.lichtD.r = Math.max(m, this.lichtD.r) * 1.5; this.lichtD.g = Math.max(m * .9, this.lichtD.g) * 1.55; this.lichtD.b = Math.max(m * .84, this.lichtD.b) * 1.62; this.licht.lerp(this.lichtD, 1 - Math.exp(-4 * dt)); const u = this.mat.uniforms.uLicht.value.copy(this.licht), h = Math.max(u.r, u.g, u.b), gr = u.r * .35 + u.g * .5 + u.b * .15; u.set(L(u.r, gr, .45), L(u.g, gr, .45), L(u.b, gr, .45) * 1.08).multiplyScalar(1.3 / (1 + .42 * h)); } // fel licht dempen: een Blauwe Rus blijft blauwgrijs
   }
   tikMet() { this.tik = 1; this.tikPoot *= -1; }
   punt(naam, uit) { return this.bot[naam].getWorldPosition(uit); }

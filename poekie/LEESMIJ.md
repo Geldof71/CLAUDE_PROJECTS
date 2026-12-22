@@ -12,13 +12,13 @@ Een third person kattengame in de browser, voor computer en telefoon.
 | --- | --- | --- | --- |
 | Lopen | WASD of pijltjes | linkerstick | linkerduim slepen |
 | Rondkijken | muis | rechterstick | rechterduim slepen |
-| Rennen | Shift | trigger | stick helemaal uit |
+| Rennen | Shift | rechtertrigger | stick helemaal uit |
 | Springen | spatie | A | pijl omhoog |
 | Tik met de poot | F of klik | X | pootje |
-| Doen | E | B | knop in beeld |
-| Sluipen | C | | pijl omlaag |
-| Miauwen of blazen | Q | | luidspreker |
-| Gekke vijf minuten | R | | bliksem |
+| Doen | E | Y | knop in beeld |
+| Sluipen | C | linkertrigger | pijl omlaag |
+| Miauwen of blazen | Q | B | luidspreker |
+| Gekke vijf minuten | R | rechterstick indrukken | bliksem |
 
 ## Hoe Poekie loopt
 
