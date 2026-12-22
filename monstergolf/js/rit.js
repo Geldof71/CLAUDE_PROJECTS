@@ -73,7 +73,7 @@ class Rit{
   if(this.i<3.1&&Math.sin(this.psi)>.93&&this.s>19)verlies+=.8;
   if(Math.abs(this.dpsi)>2.2&&this.s>20)verlies+=.10;
   verlies+=this.pomp*.02;
-  this.stab=clamp(this.stab+(verlies>0.03?-verlies*this.b.bal*(.8+.1*this.pl.moeilijk):(.16+.10*hurk))*dt);
+  this.stab=clamp(this.stab+(verlies>0.03?-verlies*this.b.bal*(this.pl.H>16?.8:1)*(.8+.1*this.pl.moeilijk):(.16+.10*hurk))*dt);
   if(this.auto)this.stab=Math.max(this.stab,.3);
   const ld=Math.hypot(hoofd[2]-tip[2],(hoofd[1]-tip[1]));
   if(q>-.05&&q<1.35&&ld<1.05+H*.018&&this.i<8)return this.val('De lip kwam recht op je neer.');
@@ -84,7 +84,7 @@ class Rit{
   if(this.i>11&&q<=-1.15){if(this.t>12)this.trick('Kick out',200,true);return this.klaar('uit','Je bent netjes over de schouder uitgestapt.')}
   if(inp.ap&&this.i>5.1&&this.vel[1]>-2&&!inTube)this.spring();
  }
- spring(){this.mode='lucht';this.lucht=0;this.spin=0;this.vel=[this.vel[0]*.98,Math.max(0,this.vel[1])*.45+(6.4+this.pl.H*.05)*this.b.sprong,3.1];this.pa=this.p.slice();this.spinV=0}
+ spring(){this.mode='lucht';this.lucht=0;this.spin=0;this.vel=[this.vel[0]*.98,Math.max(0,this.vel[1])*.45+(6.4+this.pl.H*.05)*this.b.sprong,3.1*Math.max(1,this.pl.H/13)];this.pa=this.p.slice();this.spinV=0}
  stapLucht(dt,inp){
   this.lucht+=dt;this.vel[1]-=GR*dt;this.pa=V.mad(this.pa,this.vel,dt);this.x=this.pa[0];this.spinV=damp(this.spinV,inp.x*7.2,8,dt);this.spin+=this.spinV*dt;this.grab=damp(this.grab,inp.a?1:0,10,dt);
   const a=Golf.afstand(this.pa),nn=V.norm(V.mix(this.nw,[0,1,.25],Math.min(1,dt*3)));this.nw=nn;
@@ -135,6 +135,6 @@ class Rit{
    return[(str[0]-v[0])*5,(str[1]-v[1])*5-GR*.2,(str[2]-v[2])*5]});
   this.J=this.rd.p;const b=this.rdb,a=Golf.afstand(b.o);b.v[1]-=GR*dt;if(a.d<.1){b.v=V.mix(b.v,[2,3,-W*.4],Math.min(1,dt*4));b.v[1]+=dt*16}b.o=V.mad(b.o,b.v,dt);b.f=V.rot(b.f,b.w,dt*4);b.n=V.rot(b.n,b.w,dt*4);this.o=b.o;this.f=b.f;this.n=V.norm(V.mad(b.n,b.f,-V.dot(b.n,b.f)));this.r=V.cross(this.f,this.n);
   this.p=this.J.bekken;this.x=this.p[0];this.q=Golf.q(this.x)}
- jury(){const b=10*(1-Math.exp(-this.score/10500))*(this.einde&&this.einde.soort==='val'?.86:1),r=rng(Math.round(this.score)+7);return Array.from({length:5},()=>clamp(Math.round((b+(r()-.5)*.9)*10)/10,.1,10))}
+ jury(){const b=10*(1-Math.exp(-Math.pow(this.score/(this.pl.jury||10500),.7)))*(this.einde&&this.einde.soort==='val'?.86:1),r=rng(Math.round(this.score)+7);return Array.from({length:5},()=>clamp(Math.round((b+(r()-.5)*.9)*10)/10,.1,10))}
 }
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};

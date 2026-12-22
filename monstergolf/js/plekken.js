@@ -1,7 +1,7 @@
 'use strict';
 // De vier plekken. Zonrichting: negatieve z betekent zon achter de golf (doorschijnend), positieve z frontaal licht.
 const PLEKKEN=[
- {id:'peahi',naam:'Peʻahi',land:'Maui, Hawaï',tekst:'Passaatwind, turkoois water en een lange, eerlijke wand. De beste plek om te beginnen.',H:12,meter:12,moeilijk:1,peel:8.8,ritme:.16,chop:.16,mist:1,ruw:.85,streep:.55,
+ {id:'peahi',jury:17000,naam:'Peʻahi',land:'Maui, Hawaï',tekst:'Passaatwind, turkoois water en een lange, eerlijke wand. De beste plek om te beginnen.',H:12,meter:12,moeilijk:1,peel:8.8,ritme:.16,chop:.16,mist:1,ruw:.85,streep:.55,
   zon:[.50,.60,-.62],zonC:[5.6,5.0,4.2],zen:[.075,.20,.50],hor:[.62,.80,.98],amb:[.52,.72,.95],cov:.50,cirr:.25,dark:.45,seed:3,haze:.00016,
   deep:[.008,.075,.115],scat:[.09,.66,.60],sig:[.42,.075,.10],expo:.72,soort:'groen',lp:[820,0,520],swell:3.2},
  {id:'teahupoo',naam:'Teahupoʻo',land:'Tahiti',tekst:'Dik, hol en messcherp. Wie hier de tube durft te zoeken, scoort het hoogst.',H:11,meter:11,moeilijk:2,peel:9.7,ritme:.24,chop:.07,mist:.8,ruw:.55,streep:.35,
@@ -35,7 +35,7 @@ const OPDRACHTEN={
  peahi:[['Haal het kanaal',kanaal],['Maak een bottom turn en een snap',r=>heeft(r,/^Bottom/)&&heeft(r,/^(Snap|Van de lip)/)],['Krijg een 6 van de jury',(r,c)=>c>=6]],
  teahupoo:[['Blijf 4 seconden in een tube',r=>Math.max(r.tubeMax,r.tube)>=4],['Land een 360',r=>heeft(r,/^Lucht (360|720)/)],['Krijg een 7 van de jury',(r,c)=>c>=7]],
  mavericks:[['Bouw een combo van ×4',r=>r.maxMult>=4],['Surf in totaal 8 seconden in de tube',r=>r.tubeTot>=8],['Haal het kanaal met een 7',(r,c)=>kanaal(r)&&c>=7]],
- nazare:[['Haal 90 km/u',r=>r.top*3.6>=90],['Land een sprong en haal het kanaal',r=>heeft(r,/^Lucht/)&&kanaal(r)],['Krijg een 8 van de jury',(r,c)=>c>=8]]};
+ nazare:[['Haal 90 km/u',r=>r.top*3.6>=90],['Land een sprong vanaf de schouder en haal het kanaal',r=>heeft(r,/^Lucht/)&&kanaal(r)],['Krijg een 7 van de jury',(r,c)=>c>=7]]};
 
 // ---- surfers ----
 const SURFERS=[
