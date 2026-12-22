@@ -58,7 +58,7 @@ export function stapSpeler(dt) {
     // lopen
     const sl = inv.sluip && P.opGrond && P.gek <= 0; let doel = 0; if (iL > .08) doel = sl ? .55 : P.gek > 0 ? 5.2 : inv.ren ? 3.5 : 1.1 * Math.max(.45, Math.min(1, iL * 1.1)); if (P.opGrond || P.geleid <= 0) {
       if (iL > .08) { const w = Math.atan2(rx, rz), dh = hoekVerschil(w, P.yaw), dr = kl(dh, -1, 1); P.yaw += dh * (1 - Math.exp(-(P.opGrond ? 9 : 3) * dt)); P.draai = dr; doel *= Math.max(.25, Math.cos(Math.min(1.4, Math.abs(dh)))); }
-      const a = P.opGrond ? 9 : 2.2, s0 = Math.hypot(v.x, v.z), s1 = s0 + (doel - s0) * (1 - Math.exp(-a * dt)); P.glad = P.opGrond && (P.blok ? P.blok.s === 'ijs' : veld.buiten && veld.ijs?.(p.x, p.z)); if (P.glad) { const q = 1 - Math.exp(-(iL > .08 ? 1.5 : .55) * dt), m = iL > .08 ? doel * 1.35 : 0; v.x += (Math.sin(P.yaw) * m - v.x) * q; v.z += (Math.cos(P.yaw) * m - v.z) * q; } else if (P.opGrond) { v.x = Math.sin(P.yaw) * s1; v.z = Math.cos(P.yaw) * s1; } else if (iL > .08) { v.x += (rx * Math.max(1.2, s0) - v.x) * 1.8 * dt; v.z += (rz * Math.max(1.2, s0) - v.z) * 1.8 * dt; } }
+      const a = P.opGrond ? 9 : 2.2, s0 = Math.hypot(v.x, v.z), s1 = s0 + (doel - s0) * (1 - Math.exp(-a * dt)); P.glad = P.opGrond && P.blok?.s === 'ijs'; if (P.glad) { const q = 1 - Math.exp(-(iL > .08 ? 1.5 : .55) * dt), m = iL > .08 ? doel * 1.35 : 0; v.x += (Math.sin(P.yaw) * m - v.x) * q; v.z += (Math.cos(P.yaw) * m - v.z) * q; } else if (P.opGrond) { v.x = Math.sin(P.yaw) * s1; v.z = Math.cos(P.yaw) * s1; } else if (iL > .08) { v.x += (rx * Math.max(1.2, s0) - v.x) * 1.8 * dt; v.z += (rz * Math.max(1.2, s0) - v.z) * 1.8 * dt; } }
     P.snel = Math.hypot(v.x, v.z);
     // rijden op de stofzuiger
     if (P.blok?.v && P.opGrond) { p.x += P.blok.v.x * dt; p.z += P.blok.v.z * dt; P.yaw += (P.blok.w || 0) * dt; }
@@ -81,7 +81,7 @@ export function stapSpeler(dt) {
     if (veld.buiten && P.klimPauze <= 0) for (const k of palen) { const dx = k.x - p.x, dz = k.z - p.z, d = Math.hypot(dx, dz); if (d > k.r + .34 || p.y > k.top - .5 || p.y < (k.y0 || 0) - .3 || iL < .3 || (rx * dx + rz * dz) / (d || 1) < .6) continue; P.staat = 'klim'; P.paal = k; P.hk = k.hoek ?? Math.atan2(-dx, -dz); p.y += .2; fxs.krab(); break; }
     // houding
     P.landT = Math.max(0, (P.landT || 0) - dt); if (!P.opGrond) { houding = 'lucht'; vlug = 14; } else if (P.landT > 0) { houding = 'duik'; vlug = 22; } else if (P.snel < .06 && iL < .08) { P.stil += dt; houding = P.stil > 26 ? 'lig' : P.stil > 15 ? 'was' : P.stil > 4.5 ? 'zit' : sl ? 'sluip' : 'staan'; vlug = 5; } else { P.stil = 0; if (sl) houding = 'sluip'; } if (!P.opGrond) P.stil = 0;
-    if (P.opGrond && P.snel > .2) { P.stapT += dt * P.snel; if (P.stapT > .3) { P.stapT = 0; if (!sl) (veld.buiten && !P.blok ? fxs.sneeuw : fxs.pootje)(kl(P.snel / 2, .3, 1.2)); } }
+    if (P.opGrond && P.snel > .2) { P.stapT += dt * P.snel; if (P.stapT > .3) { P.stapT = 0; if (!sl) (veld.buiten && !P.blok && veld.gras(p.x, p.z) ? fxs.gras : fxs.pootje)(kl(P.snel / 2, .3, 1.2)); } }
     if (P.gek > 0 && P.snel > 3 && Math.random() < dt * 30) stof(p);
   }
   if (P.houdingT > 0) { P.houdingT -= dt; houding = P.houdingV; vlug = 12; }

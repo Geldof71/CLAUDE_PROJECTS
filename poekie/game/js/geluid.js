@@ -66,7 +66,7 @@ export const fxs = {
   bericht: () => { toon(880, 880, .1, .06); toon(1175, 1175, .16, .06, 'sine', .1); },
   water: () => ruis(.35, 1700, .5, .06),
   zoem: () => toon(95, 92, .3, .03, 'sawtooth'),
-  sneeuw: k => ruis(.07, 2300 + Math.random() * 900, .8, .05 * k),
+  gras: k => ruis(.08, 1300 + Math.random() * 700, .6, .03 * k),
   tjilp: k => { for (let i = 0; i < 4; i++) toon(2600 + Math.random() * 1500, 3400 + Math.random() * 1200, .06, .035 * k, 'sine', i * .075 + Math.random() * .03); },
   piep: () => { toon(3800, 4600, .07, .03); toon(4400, 3600, .08, .025, 'sine', .09); },
   boing: v => { toon(90 + v * 9, 210 + v * 26, .22, .16); ruis(.08, 240, .8, .1, 'lowpass'); },
@@ -75,6 +75,6 @@ export const fxs = {
   meeuw: () => { for (let i = 0; i < 3; i++) toon(1150 - i * 70, 760, .24, .012, 'sawtooth', i * .3); },
   dingdong: () => { toon(660, 655, .7, .14, 'triangle'); toon(1320, 1310, .4, .04); toon(523, 520, 1, .14, 'triangle', .42); toon(1046, 1040, .5, .04, 'sine', .42); },
   blad: () => { ruis(.5, 3200, .6, .2); ruis(.3, 1500, .8, .14); },
-  schaats: () => ruis(.22, 3800, 1.4, .03),
+  schaats: () => ruis(.24, 2100, .9, .035),
   val: () => { ruis(.7, 300, .5, .5, 'lowpass'); for (let i = 0; i < 9; i++) toon(1500 + Math.random() * 1800, 1200, .2, .04, 'sine', .1 + i * .07); },
 };

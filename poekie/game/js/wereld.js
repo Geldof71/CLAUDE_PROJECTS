@@ -80,7 +80,7 @@ function lampen() {
   const b = new THREE.Mesh(new THREE.SphereGeometry(.2, 32, 20), new THREE.MeshStandardMaterial({ color: 0x6b5a4a, transparent: true, opacity: .22, roughness: .04, metalness: .3, depthWrite: false })); b.position.set(7.45, 1.94, -4.6); b.renderOrder = 4; scene.add(b);
 }
 
-// ---------- buiten: winteravond met sneeuw
+// ---------- uitzicht door de ramen
 function buiten() {
   const lucht = doek(2048, 512, (g, w, h) => { w /= 2; h /= 2; g.scale(2, 2);
     const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#0c1630'); q.addColorStop(.55, '#26375e'); q.addColorStop(.75, '#4a5578'); g.fillStyle = q; g.fillRect(0, 0, w, h);
@@ -95,16 +95,10 @@ function buiten() {
   lucht.wrapS = THREE.RepeatWrapping; lucht.repeat.x = 2;
   const m = new THREE.Mesh(new THREE.CylinderGeometry(17, 17, 12, 48, 1, true), new THREE.MeshBasicMaterial({ map: lucht, side: THREE.BackSide })); m.position.set(6, 2.6, -2); scene.add(m); uitzicht.m = m;
   const maan = gloed(20.5, 7, -7, 2.4, 0xbfd0ff); maan.material.map = gloedTex; uitzicht.maan = maan;
-  const sneeuwgrond = new THREE.Mesh(new THREE.RingGeometry(3, 17, 40), new THREE.MeshBasicMaterial({ color: 0x8b9cc4 })); sneeuwgrond.rotation.x = -Math.PI / 2; sneeuwgrond.position.set(6, -.35, -2);
+  const tuingrond = new THREE.Mesh(new THREE.RingGeometry(3, 17, 40), new THREE.MeshBasicMaterial({ color: 0x6d7268 })); tuingrond.rotation.x = -Math.PI / 2; tuingrond.position.set(6, -.35, -2);
   const vorm = new THREE.Shape([[-13, -15], [23, -15], [23, 15], [-13, 15]].map(p => new THREE.Vector2(...p)));
   vorm.holes.push(new THREE.Path([[-.4, 2.45], [10.2, 2.45], [11.2, 1.2], [11.2, -1.2], [10.2, -1.7], [10.2, -6.95], [-.4, -6.95]].map(p => new THREE.Vector2(...p))));
-  sneeuwgrond.geometry = new THREE.ShapeGeometry(vorm); sneeuwgrond.rotation.x = Math.PI / 2; sneeuwgrond.position.set(0, -.12, 0); sneeuwgrond.material.side = THREE.DoubleSide; scene.add(sneeuwgrond);
-  // sneeuwvlokken in drie stroken buiten de ramen
-  const N = 700, p = new Float32Array(N * 3), s = new Float32Array(N), stroken = [[11.5, 16, -7, 5], [0, 10, 2.8, 6.5], [4, 11, -11, -7.2]];
-  for (let i = 0; i < N; i++) { const k = stroken[i % 3]; p[i * 3] = R(k[0], k[1]); p[i * 3 + 1] = R(0, 4.5); p[i * 3 + 2] = R(k[2], k[3]); s[i] = R(.35, .8); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(p, 3));
-  const v = new THREE.Points(geo, new THREE.PointsMaterial({ map: gloedTex, size: .075, transparent: true, depthWrite: false, color: 0xe8f0ff })); v.frustumCulled = false; scene.add(v);
-  wereld.tik.push((dt, t) => { for (let i = 0; i < N; i++) { p[i * 3 + 1] -= s[i] * dt; p[i * 3] += Math.sin(t * .8 + i) * .12 * dt; if (p[i * 3 + 1] < -.1) p[i * 3 + 1] = 4.4; } geo.attributes.position.needsUpdate = true; });
+  tuingrond.geometry = new THREE.ShapeGeometry(vorm); tuingrond.rotation.x = Math.PI / 2; tuingrond.position.set(0, -.12, 0); tuingrond.material.side = THREE.DoubleSide; scene.add(tuingrond);
   // glas
   const gm = new THREE.MeshStandardMaterial({ color: 0x223344, transparent: true, opacity: .1, roughness: .05, depthWrite: false, side: THREE.DoubleSide });
   const ruit = (w, h, x, y, z, ry) => { const r = new THREE.Mesh(new THREE.PlaneGeometry(w, h), gm); r.position.set(x, y, z); r.rotation.y = ry; r.renderOrder = 2; scene.add(r); };

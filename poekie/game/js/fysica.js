@@ -12,7 +12,7 @@ export function wissel(buiten) {
 }
 export const vloer = (x, z) => veld.buiten ? veld.hoog(x, z) : 0;
 export function klem(p, r = .12) {
-  const g = veld.buiten ? veld.grens : [0, -6.7, 10.97, 2.2]; const x = p.x, z = p.z; p.x = Math.max(g[0] + r, Math.min(g[2] - r, p.x)); p.z = Math.max(g[1] + r, Math.min(g[3] - r, p.z)); return x !== p.x || z !== p.z;
+  const g = veld.buiten ? veld.grens : [0, -6.7, 10.97, 2.2]; const x = p.x, z = p.z; p.x = Math.max(g[0] + r, Math.min(g[2] - r, p.x)); p.z = Math.max(g[1] + r, Math.min(g[3] - r, p.z)); if (veld.buiten && veld.ijs?.(p.x, p.z)) uit: for (let d = .15; d < 3; d += .15) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, u = p.x + Math.sin(a) * d, w = p.z + Math.cos(a) * d; if (!veld.ijs(u, w)) { p.x = u; p.z = w; break uit; } } return x !== p.x || z !== p.z;
 }
 export const hoogte = (k, x, z) => k.top ? k.top(x, z) : k.b[1];   // bovenkant van een blok, daken lopen schuin
 export const nabij = (x, z, r) => blokken.filter(k => k.aan !== false && x > k.a[0] - r && x < k.b[0] + r && z > k.a[2] - r && z < k.b[2] + r);
@@ -51,6 +51,9 @@ export function duw(p, r, y0, y1) {
   for (let i = 0; i < 2; i++) for (const k of blokken) {
     if (k.aan === false || k.b[1] <= y0 || k.a[1] >= y1) continue;
     if (k.top && !(k.top(Math.max(k.a[0] + .02, Math.min(p.x, k.b[0] - .02)), Math.max(k.a[2] + .02, Math.min(p.z, k.b[2] - .02))) > y0 + .3)) continue;
+    if (k.top && p.x > k.a[0] && p.x < k.b[0] && p.z > k.a[2] && p.z < k.b[2]) { // op een dak tegen een hoger deel: terug naar de lage kant, niet het hele dak af
+      let vrij = null; for (let d = .02; d < .3 && !vrij; d += .02) for (let q = 0; q < 12; q++) { const x = p.x + Math.sin(q * .5236) * d, z = p.z + Math.cos(q * .5236) * d; if (x > k.a[0] && x < k.b[0] && z > k.a[2] && z < k.b[2] && k.top(x, z) <= y0 + .3) { vrij = [x, z]; break; } }
+      if (vrij) { [p.x, p.z] = vrij; raak = k; continue; } }
     const cx = Math.max(k.a[0], Math.min(p.x, k.b[0])), cz = Math.max(k.a[2], Math.min(p.z, k.b[2]));
     let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz;
     if (d2 >= r * r) continue;

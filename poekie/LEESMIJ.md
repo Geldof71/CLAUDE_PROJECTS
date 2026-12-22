@@ -36,13 +36,14 @@ De gang volgt metingen aan echte katten.
 Via het kattenluik komt Poekie in de tuin en op straat. Binnen en buiten zijn twee werelden met elk hun eigen botsblokken (`wissel` in `js/fysica.js`) en tekenlaag (laag 0 en 1).
 
 * `js/tuin.js` bouwt de plek: hoogtes, wegen, sloten, bomen en daken uit `assets/buurt.json`. De eigen tuin is met de hand nagebouwd.
-* `js/materialen.js` maakt de materialen uit foto's met reliëf, het glas met een kamer erachter en de grond (gouden wintermiddag met sneeuwresten).
+* `js/omgeving.js` bevat de gemeten omgeving: bestrating, wegmarkering, heggen, bomen, struiken, dakvlakken en kleuren.
+* `js/materialen.js` maakt de materialen uit foto's met reliëf, het glas met een kamer erachter en de grond (kleuren komen van een gemeten kaart).
 * `js/groen.js` heeft bomen, heggen, struiken, bloemen en gras dat met de camera meeloopt.
-* `js/aankleding.js` en `js/inrichting.js` zetten alle spullen neer: terras, moestuin, kas, bootje, kisten, straat.
-* `js/leven.js` heeft eenden, reiger, schapen, egel, voetbal, bladerhopen, was, fietsen en kabouters.
-* `js/buiten.js` regelt lucht, licht, sneeuw en pootafdrukken.
+* `js/aankleding.js` en `js/inrichting.js` zetten de spullen neer: terras, struiken, planten, straat.
+* `js/leven.js` heeft eenden, reiger, egel, voetbal, bladerhopen, was, fietsen en kabouters.
+* `js/buiten.js` regelt lucht, licht en natte pootafdrukken.
 * `bouw/materiaal.py` maakt de texturen in `assets/buiten` uit losse foto's.
 * `js/buitenspel.js` bevat de dieren, de buitenopdrachten en de twaalf visjes buiten.
 * `bouw/buiten.py` maakt `buurt.json` uit ruwe open data. De ligging en de ruwe data staan bewust niet in deze map.
 
-Bronnen: 3DBAG door tudelft3d en 3DGI (CC BY 4.0), BAG en BGT van het Kadaster, AHN. De luchtfoto van Beeldmateriaal Nederland is alleen gebruikt om naar te kijken. Kleuren van gevels, de plek van ramen aan de buitenkant en de aankleding zijn een schatting.
+Bronnen: 3DBAG door tudelft3d en 3DGI (CC BY 4.0), BAG en BGT van het Kadaster, AHN. Hoogtes van heggen, bomen en daken komen uit het AHN5 (via GeoTiles van de TU Delft). Maten en kleuren van bestrating, daken en groen zijn afgelezen van de luchtfoto van Beeldmateriaal Nederland (CC BY 4.0), de foto zelf zit niet in het project. Kleuren van gevels, de plek van ramen aan de buitenkant en de aankleding zijn een schatting.
